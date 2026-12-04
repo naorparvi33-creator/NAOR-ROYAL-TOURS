@@ -1,0 +1,10 @@
+{
+  "name": "naor-deal-panel",
+  "version": "0.1.0",
+  "description": "NAOR ROYAL TOURS – הדיל הפעיל: פאנל קבוע ליד השיחה שקורא את deal-board.md ומתעדכן לבד",
+  "types": "./types/index.d.ts",
+  "author": {
+    "name": "NAOR ROYAL TOURS"
+  },
+  "license": "MIT"
+}
