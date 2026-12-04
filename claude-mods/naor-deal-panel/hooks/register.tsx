@@ -1,5 +1,5 @@
 import { atom, read, update } from 'claude-code'
-import type { Register } from 'claude-code'
+import type { EngineInterface, Register } from 'claude-code'
 
 import type { BoardFile } from '../types'
 
@@ -163,10 +163,22 @@ export function parseBoard(text: string): Deal {
 
 // ---------- the file ----------
 
-async function boardPath($: { session: { root: () => Promise<string> } }) {
-  const root = (await $.session.root()).replace(/\/+$/, '')
+// The board lives in the main checkout, so every agent chat reads the same
+// one, whatever worktree the chat runs in.
+async function boardPath($: EngineInterface) {
+  const here = (await $.session.root()).replace(/\/+$/, '')
+  try {
+    const { exitCode, stdout } = await $.process.run(
+      ['git', 'rev-parse', '--path-format=absolute', '--git-common-dir'],
+      { cwd: here, timeoutMs: 5000 },
+    )
+    const dir = stdout.trim()
+    if (exitCode === 0 && dir.endsWith('/.git')) return `${dir.slice(0, -5)}/${FILE}`
+  } catch {
+    // not a git folder
+  }
 
-  return `${root}/${FILE}`
+  return `${here}/${FILE}`
 }
 
 function clock(ms: number) {

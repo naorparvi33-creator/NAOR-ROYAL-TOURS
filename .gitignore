@@ -1,0 +1,5 @@
+# Live team state of the NAOR agents mod (heartbeats, inboxes)
+.naor-team/
+# Typings the Claude engine writes into each mod folder
+claude-mods/*/.claude-plugin/types/
+claude-mods/*/tsconfig.json

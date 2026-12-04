@@ -1,0 +1,8 @@
+{
+  "name": "naor-team",
+  "version": "0.1.0",
+  "description": "NAOR ROYAL TOURS – מחבר בין שיחות צוות הסוכנים (דילים, תוכן, סרטונים, מכירות) דרך deal-board.md, עם פאנל מי עובד על מה",
+  "author": { "name": "NAOR ROYAL TOURS" },
+  "license": "MIT",
+  "types": "./types/index.d.ts"
+}
