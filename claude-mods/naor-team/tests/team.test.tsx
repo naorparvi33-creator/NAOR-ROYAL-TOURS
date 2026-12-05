@@ -121,7 +121,7 @@ test('who is told what: a deal goes to content, a quote to quotes', () => {
 })
 
 const PANE = {
-  plugin: 'naor-team',
+  plugin: 'naor-agents-team',
   component: 'Pane',
   requestId: 'naor-team',
   props: {

@@ -35,7 +35,7 @@ export type TeamSnapshot = {
 
 declare module 'claude-code' {
   interface PluginState {
-    'naor-team': {
+    'naor-agents-team': {
       role: Shaped<Role | null>
       team: Shaped<TeamSnapshot>
     }

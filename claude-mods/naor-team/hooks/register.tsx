@@ -74,8 +74,8 @@ const EMPTY_TEAM: TeamSnapshot = {
   readAt: 0,
   dir: '',
 }
-const roleAtom = atom({ plugin: 'naor-team', key: 'role' } as const, null as Role | null, { shape: 'role-2' })
-const teamAtom = atom({ plugin: 'naor-team', key: 'team' } as const, EMPTY_TEAM, { shape: 'team-2' })
+const roleAtom = atom({ plugin: 'naor-agents-team', key: 'role' } as const, null as Role | null, { shape: 'role-2' })
+const teamAtom = atom({ plugin: 'naor-agents-team', key: 'team' } as const, EMPTY_TEAM, { shape: 'team-2' })
 
 type Dollar = EngineInterface
 
@@ -463,7 +463,7 @@ export const register: Register = on => {
 
   // ---------- the tools ----------
 
-  on('tool.run', { tool: 'mcp__naor-team__team_status' }, async $ => {
+  on('tool.run', { tool: 'mcp__naor-agents-team__team_status' }, async $ => {
     await poll($)
     const role = await read($, roleAtom)
     const team = await read($, teamAtom)
@@ -495,7 +495,7 @@ export const register: Register = on => {
     return { result: text }
   })
 
-  on('tool.run', { tool: 'mcp__naor-team__team_approve_deal' }, async ($, e) => {
+  on('tool.run', { tool: 'mcp__naor-agents-team__team_approve_deal' }, async ($, e) => {
     const role = await read($, roleAtom)
     if (role !== 'deals') return { deny: 'רק סוכן הדילים מעביר דילים והצעות. בשיחה של סוכן הדילים כתבו /agent דילים.' }
     if (!approvedAt || Date.now() - approvedAt > APPROVAL_WINDOW_MS) {
@@ -531,7 +531,7 @@ export const register: Register = on => {
     }
   })
 
-  on('tool.run', { tool: 'mcp__naor-team__team_mark_done' }, async ($, e) => {
+  on('tool.run', { tool: 'mcp__naor-agents-team__team_mark_done' }, async ($, e) => {
     const role = await read($, roleAtom)
     if (!role) return { deny: 'לשיחה הזו אין תפקיד בצוות. כתבו /agent ותפקיד.' }
     const input = e as unknown as { deliverable?: string; text?: string; file?: string }
