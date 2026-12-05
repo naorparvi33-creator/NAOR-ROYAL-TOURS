@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<!--
+  NAOR ROYAL TOURS – תבנית הצעת המחיר המאושרת (3 עמודים, A4, RTL).
+  אסור לשנות צבעים, פונטים או מבנה. משנים רק את מה שבתוך {{...}} ואת התמונות.
+
+  איך משתמשים:
+  1. מעתיקים את הקובץ לתיקיית ההצעה: deliverables/<מזהה ההצעה>/
+  2. שמים באותה תיקייה: hero.jpg (חזית המלון או נוף היעד) ו-hotel1.jpg … hotel6.jpg (תמונות אמיתיות של המלון).
+  3. מחליפים כל {{...}}. שורות שלא רלוונטיות (למשל ✗ העברות כשההעברות כלולות) מוחקים או הופכים ל-✓.
+     אזהרת "ארוחת הבוקר במלון אינה כשרה" נשארת בכרטיס המלון, במה כלול ובתנאים, אלא אם ארוחת הבוקר כשרה.
+  4. מפיקים PDF ב-Chrome headless:
+     chrome --headless --no-pdf-header-footer --print-to-pdf="NAOR_ROYAL_TOURS_הצעת_מחיר_[יעד]_[שם לקוח].pdf" quote.html
+  5. בודקים כל עמוד כתמונה: אין {{ שנשאר, אין טקסט חתוך, כל עמוד נכנס בדף אחד, מחירים ותאריכים תואמים.
+-->
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>NAOR ROYAL TOURS – הצעת מחיר אישית</title>
+<style>
+@font-face { font-family: Heebo; font-weight: 100 900; src: url('https://raw.githubusercontent.com/google/fonts/main/ofl/heebo/Heebo%5Bwght%5D.ttf') format('truetype'); }
+@font-face { font-family: Frank; font-weight: 300 900; src: url('https://raw.githubusercontent.com/google/fonts/main/ofl/frankruhllibre/FrankRuhlLibre%5Bwght%5D.ttf') format('truetype'); }
+@font-face { font-family: Corm; font-style: normal; font-weight: 300 700; src: url('https://raw.githubusercontent.com/google/fonts/main/ofl/cormorantgaramond/CormorantGaramond%5Bwght%5D.ttf') format('truetype'); }
+@font-face { font-family: Corm; font-style: italic; font-weight: 300 700; src: url('https://raw.githubusercontent.com/google/fonts/main/ofl/cormorantgaramond/CormorantGaramond-Italic%5Bwght%5D.ttf') format('truetype'); }
+
+@page { size: A4; margin: 0; }
+:root { --ink:#100d0a; --ink2:#1d1813; --gold:#e8c690; --car:#b07a45; --carl:#d8aa76; --cream:#f4ece0; --cream2:#e9dcc8; --white:#fffcf7; --muted:#6b5f52; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: Heebo, sans-serif; color: var(--ink); background: var(--white); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.page { width: 210mm; height: 297mm; position: relative; overflow: hidden; display: flex; flex-direction: column; break-after: page; }
+header { background: radial-gradient(120% 140% at 50% 0%, #7a4a2a 0%, #2b1a10 55%, #0b0806 100%); color: var(--white); padding: 9mm 14mm 8mm; display: flex; justify-content: space-between; align-items: center; }
+header.sm { padding: 7mm 14mm 6mm; }
+.brand { text-align: left; direction: ltr; }
+.brand .crown { width: 34px; display: block; margin: 0 auto 3px; }
+.brand .name { font-family: Corm; font-weight: 700; letter-spacing: 4px; font-size: 19px; color: var(--gold); }
+.brand .tag { font-family: Corm; font-style: italic; font-size: 11px; color: var(--carl); letter-spacing: 2px; text-align: center; }
+.doc .t { font-family: Frank; font-weight: 700; font-size: 25px; }
+.doc .s { font-size: 11.5px; color: var(--carl); }
+.hero { position: relative; height: 62mm; background: url('hero.jpg') center/cover; }
+.hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(11,8,6,.15) 0%, rgba(11,8,6,0) 35%, rgba(11,8,6,.78) 100%); }
+.hero .txt { position: absolute; bottom: 6mm; right: 14mm; left: 14mm; z-index: 2; color: var(--white); display: flex; justify-content: space-between; align-items: flex-end; }
+.hero h1 { font-family: Frank; font-weight: 800; font-size: 44px; line-height: 1; }
+.hero .sub { font-size: 14px; color: var(--cream); margin-top: 3px; }
+.hero .badge { background: var(--gold); color: var(--ink); font-weight: 800; font-size: 13px; padding: 6px 14px; border-radius: 30px; }
+main, .tc { padding: 7mm 14mm 0; flex: 1; }
+.gal { padding: 6mm 14mm 0; flex: 1; }
+.to, .tc .intro, .gal .intro { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--muted); border-bottom: 1px solid var(--cream2); padding-bottom: 4mm; margin-bottom: 5mm; }
+h2 { font-family: Frank; font-weight: 700; font-size: 17px; color: var(--car); margin-bottom: 2.5mm; display: flex; align-items: center; gap: 8px; }
+h2::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--carl)); }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; margin-bottom: 5mm; }
+.card, .hotel, .sec { background: var(--cream); border: 1px solid var(--cream2); border-radius: 10px; padding: 4mm 5mm; }
+.card .lab { font-size: 11px; color: var(--car); font-weight: 700; }
+.card .big { font-size: 17px; font-weight: 800; margin-top: 1mm; }
+.card .row, .hotel .row { font-size: 12.5px; margin-top: 1.2mm; }
+.hotel { margin-bottom: 5mm; }
+.hotel .nm { font-family: Frank; font-weight: 800; font-size: 20px; }
+.stars { color: var(--car); letter-spacing: 2px; font-size: 14px; }
+.inc { display: grid; grid-template-columns: 1fr 1fr; gap: 2mm 6mm; margin-bottom: 5mm; font-size: 12.8px; }
+.ok { color: #3f7a4a; font-weight: 800; }
+.no { color: #9e2030; font-weight: 800; }
+.price { background: radial-gradient(130% 160% at 50% 0%, #7a4a2a 0%, #2b1a10 60%, #0b0806 100%); color: var(--white); border-radius: 14px; padding: 5mm 7mm; display: flex; justify-content: space-between; align-items: center; margin-bottom: 4mm; }
+.price .l1 { font-size: 13px; color: var(--carl); }
+.price .amt { font-size: 40px; font-weight: 900; color: var(--gold); }
+.price .l2 { font-size: 12px; color: var(--cream); }
+.price .tot .n { font-size: 22px; font-weight: 800; }
+.terms { font-size: 11px; color: var(--muted); line-height: 1.55; }
+.sec { padding: 3.5mm 5mm; margin-bottom: 3.6mm; }
+.sec h3 { font-family: Frank; font-weight: 700; font-size: 15px; color: var(--car); margin-bottom: 1.5mm; }
+.sec li { list-style: none; font-size: 11.5px; line-height: 1.55; padding-right: 14px; position: relative; }
+.sec li::before { content: '◆'; position: absolute; right: 0; color: var(--carl); font-size: 8px; }
+.approve { background: var(--ink); color: var(--cream); border-radius: 10px; padding: 4mm 5mm; font-size: 12px; line-height: 1.6; }
+.approve b { color: var(--gold); }
+.gg { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+.gg figure { position: relative; height: 60mm; border-radius: 10px; overflow: hidden; border: 1px solid var(--cream2); }
+.gg img { width: 100%; height: 100%; object-fit: cover; }
+.gg figcaption { position: absolute; bottom: 0; right: 0; left: 0; padding: 6mm 4mm 2.5mm; background: linear-gradient(180deg, rgba(11,8,6,0), rgba(11,8,6,.8)); color: var(--white); font-weight: 700; font-size: 13px; }
+.gal .note { font-size: 10.5px; color: var(--muted); margin-top: 3mm; }
+footer { margin-top: auto; background: var(--ink); color: var(--cream); padding: 5mm 14mm; display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
+footer .h { color: var(--gold); font-weight: 700; }
+footer .site { direction: ltr; color: var(--carl); }
+footer .wa { background: var(--gold); color: var(--ink); font-weight: 800; padding: 7px 16px; border-radius: 30px; font-size: 13.5px; }
+</style>
+</head>
+<body>
+
+<!-- ======================= עמוד 1 – ההצעה ======================= -->
+<section class="page">
+  <header>
+    <div class="doc">
+      <div class="t">הצעת מחיר אישית</div>
+      <div class="s">נבנתה במיוחד בשבילכם · {{תאריך ההצעה, למשל 5.12.2026}}</div>
+    </div>
+    <div class="brand">
+      <svg class="crown" viewBox="0 0 64 44" aria-hidden="true"><path d="M4 36 L8 10 L22 24 L32 4 L42 24 L56 10 L60 36 Z" fill="#e8c690"/><rect x="4" y="38" width="56" height="5" rx="2" fill="#e8c690"/><circle cx="8" cy="9" r="3.2" fill="#e8c690"/><circle cx="32" cy="4" r="3.6" fill="#e8c690"/><circle cx="56" cy="9" r="3.2" fill="#e8c690"/></svg>
+      <div class="name">NAOR ROYAL TOURS</div>
+      <div class="tag">Travel Like Royalty</div>
+    </div>
+  </header>
+
+  <div class="hero">
+    <div class="txt">
+      <div>
+        <h1>{{עיר, מדינה}}</h1>
+        <div class="sub">{{X}} לילות · {{יום ותאריך יציאה, למשל יום ראשון 13.12}} עד {{יום ותאריך חזרה}}</div>
+      </div>
+      <div class="badge">{{משפט קצר לתג, למשל: שבת חנוכה ליד בית חב"ד 🕎}}</div>
+    </div>
+  </div>
+
+  <main>
+    <div class="to">
+      <span>לכבוד: <b>{{שם הלקוח}}</b></span>
+      <span>מספר הצעה: <b>NRT-{{XXXX}}</b></span>
+    </div>
+
+    <h2>הטיסות</h2>
+    <div class="grid">
+      <div class="card">
+        <div class="lab">הלוך · {{יום ותאריך, למשל יום ראשון 13.12}}</div>
+        <div class="big">תל אביב ← {{עיר הנחיתה}}</div>
+        <div class="row">יציאה {{שעה}} · טיסה ישירה</div>
+        <div class="row">{{חברת התעופה בעברית}}</div>
+      </div>
+      <div class="card">
+        <div class="lab">חזור · {{יום ותאריך}}</div>
+        <div class="big">{{עיר}} ← תל אביב</div>
+        <div class="row">יציאה {{שעה}} · טיסה ישירה</div>
+        <div class="row">{{חברת התעופה בעברית}}</div>
+      </div>
+    </div>
+
+    <h2>המלון</h2>
+    <div class="hotel">
+      <div class="nm">{{שם המלון}} <span class="stars">{{★★★★ – רק דירוג מאומת, לא מנפחים}}</span></div>
+      <div class="row">{{📍 מיקום במשפט · 🏊 יתרון · 🕍 מרחק מבית חב"ד}}</div>
+      <div class="row">{{🛏️ סוג החדר · 🍳 ארוחת בוקר / לינה בלבד}} <span class="no">· ארוחת הבוקר במלון אינה כשרה</span></div>
+    </div>
+
+    <h2>מה כלול</h2>
+    <div class="inc">
+      <div><span class="ok">✓</span> טיסות ישירות הלוך וחזור</div>
+      <div><span class="ok">✓</span> {{X}} לילות במלון {{שם המלון}}</div>
+      <div><span class="ok">✓</span> {{טרולי / כבודת יד לפי הטיסה}}</div>
+      <div><span class="ok">✓</span> {{ארוחת בוקר (אינה כשרה) / לינה בלבד}}</div>
+      <div><span class="ok">✓</span> ליווי אישי ומענה אנושי 24/6</div>
+      <div><span class="no">✗</span> מזוודה לבטן</div>
+      <div><span class="no">✗</span> העברות משדה התעופה</div>
+      <div><span class="no">✗</span> מס תיירות במלון</div>
+    </div>
+
+    <div class="price">
+      <div>
+        <div class="l1">המחיר לאדם בחדר זוגי</div>
+        <div class="amt">{{מחיר}} ₪</div>
+        <div class="l2">{{שורה אופציונלית: לינה בלבד {{מחיר}} ₪ לאדם}}</div>
+      </div>
+      <div class="tot">
+        <div class="l1">סה"כ ל-{{X}} נוסעים</div>
+        <div class="n">{{סכום}} ₪</div>
+      </div>
+    </div>
+
+    <div class="terms">
+      <b>חשוב לדעת:</b> ההצעה בתוקף בכפוף לזמינות, והמחירים עשויים להשתנות עד לביצוע ההזמנה.
+      ביטול חינם במלון עד {{תאריך הביטול}}.
+      <b>התנאים המלאים בעמוד 3 – נא לקרוא לפני התשלום.</b>
+    </div>
+  </main>
+
+  <footer>
+    <div>
+      <div class="h">שירות אישי · מענה אנושי 24/6</div>
+      <div class="site">naor-royal-tours.vercel.app</div>
+    </div>
+    <div class="wa">להזמנה בוואטסאפ: 053-623-3816</div>
+  </footer>
+</section>
+
+<!-- ======================= עמוד 2 – המלון בתמונות ======================= -->
+<section class="page">
+  <header class="sm">
+    <div class="doc">
+      <div class="t">המלון בתמונות</div>
+      <div class="s">נבנתה במיוחד בשבילכם · {{תאריך ההצעה}}</div>
+    </div>
+    <div class="brand">
+      <svg class="crown" viewBox="0 0 64 44" aria-hidden="true"><path d="M4 36 L8 10 L22 24 L32 4 L42 24 L56 10 L60 36 Z" fill="#e8c690"/><rect x="4" y="38" width="56" height="5" rx="2" fill="#e8c690"/><circle cx="8" cy="9" r="3.2" fill="#e8c690"/><circle cx="32" cy="4" r="3.6" fill="#e8c690"/><circle cx="56" cy="9" r="3.2" fill="#e8c690"/></svg>
+      <div class="name">NAOR ROYAL TOURS</div>
+      <div class="tag">Travel Like Royalty</div>
+    </div>
+  </header>
+
+  <div class="gal">
+    <div class="intro">
+      <span>לכבוד: <b>{{שם הלקוח}}</b></span>
+      <span>הצעה <b>NRT-{{XXXX}}</b></span>
+    </div>
+    <!-- 6 תמונות אמיתיות של המלון עצמו (Expedia / Trip.com / Advantour / אתר המלון). לא AI ולא סטוק. -->
+    <div class="gg">
+      <figure><img src="hotel1.jpg" alt=""><figcaption>{{🛏️ החדר}}</figcaption></figure>
+      <figure><img src="hotel2.jpg" alt=""><figcaption>{{🛎️ הלובי}}</figcaption></figure>
+      <figure><img src="hotel3.jpg" alt=""><figcaption>{{🏊 הבריכה (עונתית)}}</figcaption></figure>
+      <figure><img src="hotel4.jpg" alt=""><figcaption>{{💆 הספא}}</figcaption></figure>
+      <figure><img src="hotel5.jpg" alt=""><figcaption>{{🍸 הבר}}</figcaption></figure>
+      <figure><img src="hotel6.jpg" alt=""><figcaption>{{🌅 המרפסת}}</figcaption></figure>
+    </div>
+    <div class="note">התמונות מתוך המלון ונועדו להמחשה. החדר בפועל לפי סוג החדר שיוזמן.</div>
+  </div>
+
+  <footer>
+    <div>
+      <div class="h">שירות אישי · מענה אנושי 24/6</div>
+      <div class="site">naor-royal-tours.vercel.app</div>
+    </div>
+    <div class="wa">להזמנה בוואטסאפ: 053-623-3816</div>
+  </footer>
+</section>
+
+<!-- ======================= עמוד 3 – תנאים והגבלות (חובה, לא מקצרים) ======================= -->
+<section class="page">
+  <header class="sm">
+    <div class="doc">
+      <div class="t">תנאים והגבלות</div>
+      <div class="s">נבנתה במיוחד בשבילכם · {{תאריך ההצעה}}</div>
+    </div>
+    <div class="brand">
+      <svg class="crown" viewBox="0 0 64 44" aria-hidden="true"><path d="M4 36 L8 10 L22 24 L32 4 L42 24 L56 10 L60 36 Z" fill="#e8c690"/><rect x="4" y="38" width="56" height="5" rx="2" fill="#e8c690"/><circle cx="8" cy="9" r="3.2" fill="#e8c690"/><circle cx="32" cy="4" r="3.6" fill="#e8c690"/><circle cx="56" cy="9" r="3.2" fill="#e8c690"/></svg>
+      <div class="name">NAOR ROYAL TOURS</div>
+      <div class="tag">Travel Like Royalty</div>
+    </div>
+  </header>
+
+  <div class="tc">
+    <div class="intro">
+      <span>לכבוד: <b>{{שם הלקוח}}</b></span>
+      <span>{{יעד}} · {{תאריכים, למשל 13.12 עד 17.12}}</span>
+    </div>
+
+    <div class="sec">
+      <h3>🏨 תנאי ביטול המלון</h3>
+      <ul>
+        <li>ביטול חינם עד {{תאריך הביטול}}.</li>
+        <li>לאחר מועד זה יחולו דמי ביטול של 100%, ללא החזר וללא זיכוי, גם במקרה של מלחמה, אלא אם המלון יחליט אחרת.</li>
+      </ul>
+    </div>
+
+    <div class="sec">
+      <h3>✈️ תנאי הטיסות</h3>
+      <ul>
+        <li>כרטיסי הטיסה אינם ניתנים לביטול או לשינוי.</li>
+        <li>שינויים בלוח הזמנים ובשעות הטיסה הם באחריות חברת התעופה בלבד.</li>
+        <li>במקרה של מלחמה, החזר או שובר יינתנו רק לפי החלטת חברת התעופה והספק.</li>
+        <li>בחירת מושבים כרוכה בתשלום. כבודה נוספת כרוכה בתשלום.</li>
+      </ul>
+    </div>
+
+    <div class="sec">
+      <h3>⚠️ שריון והזמנה</h3>
+      <ul>
+        <li>שום רכיב אינו משוריין ללא צילומי דרכונים ותשלום, ועד לכרטוס ולאישור סופי מהספקים.</li>
+        <li>הטיסה והמלון מוזמנים מספקים שונים.</li>
+        <li>NAOR ROYAL TOURS משמשת מתווכת בלבד בין הלקוח לספקים.</li>
+      </ul>
+    </div>
+
+    <div class="sec">
+      <h3>🛂 באחריות הלקוח</h3>
+      <ul>
+        <li>דרכון בתוקף ואשרות כניסה (ויזה) לפי דרישות היעד.</li>
+        <li>השמות בהזמנה חייבים להיות זהים לשמות בדרכון.</li>
+        <li>מומלץ מאוד ביטוח נסיעות הכולל ביטול{{ (ובחופשת סקי – גם ספורט חורף)}}.</li>
+      </ul>
+    </div>
+
+    <div class="sec">
+      <h3>🏛️ לא כלול במחיר</h3>
+      <ul>
+        <li>מס תיירות במלון (משולם במלון).</li>
+        <li>העברות משדה התעופה ואליו{{, אלא אם צוין אחרת}}.</li>
+        <li>ארוחת הבוקר במלון אינה כשרה.</li>
+      </ul>
+    </div>
+
+    <div class="approve">
+      <b>אישור הלקוח:</b> ביצוע התשלום מהווה אישור שהלקוח קרא את התנאים והסכים להם.
+      לפני התשלום, נא להשיב בוואטסאפ: <b>"קראתי ומאשר/ת"</b>
+    </div>
+  </div>
+
+  <footer>
+    <div>
+      <div class="h">שירות אישי · מענה אנושי 24/6</div>
+      <div class="site">naor-royal-tours.vercel.app</div>
+    </div>
+    <div class="wa">להזמנה בוואטסאפ: 053-623-3816</div>
+  </footer>
+</section>
+
+</body>
+</html>

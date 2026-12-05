@@ -20,8 +20,7 @@ const SAMPLE = `# NAOR ROYAL TOURS – הדיל הפעיל
 - [x] הודעת וואטסאפ
 - [x] כיתוב לאינסטגרם
 - [ ] כיתוב לטיקטוק
-- [ ] סרטון ריל
-- [x] הצעת מחיר PDF
+- [x] סרטון ריל
 `
 
 const PANE = {
@@ -49,7 +48,7 @@ test('the board is read, and the net price is never kept', () => {
   expect(deal.deliverables.filter(d => d.isDone).map(d => d.name)).toEqual([
     'הודעת וואטסאפ',
     'כיתוב לאינסטגרם',
-    'הצעת מחיר PDF',
+    'סרטון ריל',
   ])
 })
 
@@ -75,7 +74,7 @@ test('the pane draws the deal on every surface, without the net price', async ($
     const ui = await $.ui.mount({ ...PANE, surface })
     expect((await ui.find({ type: 'Text', text: /לרנקה/ }))?.text).toBe('לרנקה, קפריסין')
     expect((await ui.find({ type: 'Text', text: /2,490/ }))?.text).toBe('2,490 ₪ לאדם')
-    expect((await ui.find({ type: 'Text', text: /3\/5/ }))?.text).toBe('3/5 מוכנים')
+    expect((await ui.find({ type: 'Text', text: /3\/4/ }))?.text).toBe('3/4 מוכנים')
     expect(await ui.find({ type: 'Text', text: /1,990/ })).toBe(undefined)
     await ui.unmount()
   }

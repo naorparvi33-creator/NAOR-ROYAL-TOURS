@@ -55,7 +55,6 @@ export const TEMPLATE = `# NAOR ROYAL TOURS – הדיל הפעיל
 - [ ] כיתוב לאינסטגרם
 - [ ] כיתוב לטיקטוק
 - [ ] סרטון ריל
-- [ ] הצעת מחיר PDF
 `
 
 // ---------- reading the board ----------
@@ -93,7 +92,6 @@ export const DELIVERABLES: { name: string; match: RegExp }[] = [
   { name: 'כיתוב לאינסטגרם', match: /אינסטגרם|instagram/i },
   { name: 'כיתוב לטיקטוק', match: /טיקטוק|tiktok/i },
   { name: 'סרטון ריל', match: /ריל|reel|סרטון/i },
-  { name: 'הצעת מחיר PDF', match: /pdf|הצעת מחיר/i },
 ]
 
 const PENDING = /\[\s\]|⏳|🕓|🕐|⌛|ממתין|לא מוכן|בעבודה|pending/i

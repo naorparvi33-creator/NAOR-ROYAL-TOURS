@@ -3,3 +3,6 @@
 # Typings the Claude engine writes into each mod folder
 claude-mods/*/.claude-plugin/types/
 claude-mods/*/tsconfig.json
+
+# Naor's personal profile: stays on this computer only
+agents/naor-profile.md

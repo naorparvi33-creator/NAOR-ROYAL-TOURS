@@ -1,4 +1,7 @@
-export type Role = 'deals' | 'content' | 'video' | 'sales'
+export type Role = 'deals' | 'content' | 'quotes'
+
+/** A deal for the network, or a quote for one client. */
+export type Kind = 'deal' | 'quote'
 
 export type AgentStatus = {
   role: Role
@@ -19,10 +22,12 @@ export type TeamMessage = {
 }
 
 export type TeamSnapshot = {
-  board: string
+  boards: Record<Kind, string>
   agents: Partial<Record<Role, AgentStatus>>
   queued: Partial<Record<Role, number>>
   log: TeamMessage[]
+  /** The deals chat's next approval goes to the quotes agent. */
+  quoteMode: boolean
   readAt: number
   dir: string
   error?: string
