@@ -8,7 +8,8 @@ const W = window.RPW, T = window.THREE, $ = id => document.getElementById(id);
 if (!W || !T) return;
 const CFG = window.NRT_CONFIG || {};
 const WA = CFG.whatsapp || '972536233816';
-const GAME_URL = 'https://naor-royal-tours.vercel.app/game/';
+// the game's own address: wherever it is served from, or its Vercel address when opened elsewhere (a preview)
+const GAME_URL = /^https?:$/.test(location.protocol) && !/localhost|claude|usercontent/.test(location.hostname) ? location.origin + '/' : 'https://royal-pack.vercel.app/';
 const LX = [-2.2, 0, 2.2];
 const POW = {magnet:1, shield:1, jet:1};
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
