@@ -109,7 +109,7 @@ const buzz = ms => { try { if (navigator.vibrate && !save.muted) navigator.vibra
 /* ---------------- Scene ---------------- */
 const canvas = $('rp-canvas'), stage = $('rp-stage');
 let R;
-try { R = new T.WebGLRenderer({canvas, antialias:false, stencil:false, alpha:false, powerPreference:'high-performance'}); }
+try { R = new T.WebGLRenderer({canvas, antialias:true, stencil:false, alpha:false, powerPreference:'high-performance'}); }
 catch(e){ $('rp-nogl').hidden = false; return; }
 const LIB = window.RPLIB, PP = LIB.PP;
 const DPR = window.devicePixelRatio || 1;
@@ -117,7 +117,7 @@ const DPR = window.devicePixelRatio || 1;
 // It drops by itself when a phone can't keep up (?hq keeps it at the top, for testing).
 const HQ = /[?&]hq\b/.test(location.search);
 let quality = 2;
-R.setPixelRatio(Math.min(DPR, 1.5)); R.outputColorSpace = T.SRGBColorSpace; R.toneMapping = T.NoToneMapping;
+R.setPixelRatio(Math.min(DPR, 1.75)); R.outputColorSpace = T.SRGBColorSpace; R.toneMapping = T.NoToneMapping;
 R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap;
 const scene = new T.Scene(); scene.fog = new T.Fog(0xffffff, 70, 260);
 const cam = new T.PerspectiveCamera(60, 1, .1, 900);
@@ -158,7 +158,7 @@ function setQuality(q){
   if (q < 2) sun.shadow.mapSize.set(1024, 1024), sun.shadow.map && (sun.shadow.map.dispose(), sun.shadow.map = null);
   // with no effects the renderer does the film tone itself
   if (q < 1){ R.toneMapping = T.ACESFilmicToneMapping; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }); }
-  R.setPixelRatio(Math.min(DPR, q < 1 ? 1 : 1.25)); resize();
+  R.setPixelRatio(Math.min(DPR, q < 1 ? 1.25 : 1.5)); resize();
 }
 
 // the street (buildings, lamps, trees, landmarks) is one group that slides past the suitcase
@@ -211,11 +211,11 @@ function applyCity(code){
   scene.fog.color.copy(W.lin(info ? info.horizon : c.sky[1])); R.setClearColor(scene.fog.color);
   scene.fog.near = c.night ? 50 : 80; scene.fog.far = c.night ? 230 : 300;
   // light from behind the player's shoulder, so the obstacles ahead are lit (the sun in the sky stays ahead)
-  const el = Math.min(52, Math.max(info && info.sunEl != null ? info.sunEl : c.sun[0], 24)) * Math.PI / 180, az = c.sun[1] * Math.PI / 180;
+  const el = Math.min(36, Math.max(info && info.sunEl != null ? info.sunEl : c.sun[0], 26)) * Math.PI / 180, az = c.sun[1] * Math.PI / 180;
   // mostly from the side, so the buildings throw long shadows across the street
   const sg = az < 0 ? -1 : 1;
   // at sunset and dusk the low sun comes down the street from behind instead, so the road glows gold
-  const side = c.mood === 'sunset' || c.mood === 'dusk' ? .4 : 1, back = c.mood === 'sunset' || c.mood === 'dusk' ? 75 : 38;
+  const side = c.mood === 'sunset' || c.mood === 'dusk' ? .45 : 1, back = c.mood === 'sunset' || c.mood === 'dusk' ? 75 : 22;
   sun.position.set(sg * Math.cos(el) * 80 * side, Math.sin(el) * 80, Math.cos(el) * back).add(sun.target.position);
   sun.color.copy(W.lin(info && info.sunColor ? info.sunColor : c.sun[2])); sun.intensity = c.night ? .6 : (info && info.sunI ? info.sunI : c.sun[3]);
   fill.intensity = c.night ? 9 : 0;
@@ -307,7 +307,7 @@ function reset(){
   route = planRoute(); applyCity('TLV'); setTarget(); rowS = 45;
 }
 function start(){
-  AU.start(); reset(); state = 'play'; save.runs++; mission('runs', 1); persist();
+  AU.start(); reset(); perfSkip = 3; state = 'play'; save.runs++; mission('runs', 1); persist();
   show(null); $('rp-hud').hidden = false; updatePowers();
   if (!save.tut) tutorial();
 }
@@ -352,7 +352,7 @@ function reachGate(){
   b.hidden = false; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go');
   if (isNew){ save.visited[to] = today; newStamps.push(to); setTimeout(() => AU.play('stamp'), 900); }
   runCities++; mult = 1 + runCities; persist();
-  setTimeout(() => { clearObjs(); cityIdx++; cityStart = travel; applyCity(to); setTarget(); rowS = travel + 55; }, 600);
+  setTimeout(() => { clearObjs(); cityIdx++; cityStart = travel; applyCity(to); perfSkip = 3; setTarget(); rowS = travel + 55; }, 600);
   setTimeout(() => { b.hidden = true; if (state === 'trans') state = 'play'; }, reduce ? 1200 : 2300);
 }
 
@@ -493,8 +493,8 @@ function render(rdt){ rdt = rdt || .016;
   // camera
   const sh = shake > 0 && !reduce ? (Math.random() - .5) * shake * .9 : 0;
   const portrait = cam.aspect < .9;
-  cam.position.set(px * .55 + sh, (portrait ? 4.5 : 3.6) + py * .5 + sh, portrait ? 8.6 : 7);
-  cam.lookAt(px * .5, 1.1 + py * .35, -10);
+  cam.position.set(px * .55 + sh, (portrait ? 3.5 : 3.2) + py * .5 + sh, portrait ? 7.1 : 6.6);
+  cam.lookAt(px * .5, (portrait ? 1.6 : 1.35) + py * .35, -14);
   cam.rotation.z += (px - LX[lane]) * .035;
   // a wider lens as the speed builds (and a punch on boosts and near misses)
   const fast = state === 'play' ? Math.max(0, Math.min(1, (speed - 13.5) / 13)) : 0;
@@ -585,8 +585,10 @@ new ResizeObserver(resize).observe(stage);
 let last = performance.now();
 // watch the frame time while playing; a slow phone gets lighter graphics instead of a choppy game
 let perfT = 0, perfN = 0, perfSum = 0;
-function perf(dt){ if (HQ || state !== 'play' || quality === 0) return; perfT += dt; perfN++; perfSum += dt;
-  if (perfT > 2.5){ const avg = perfSum / perfN; perfT = perfN = perfSum = 0; if (avg > .024) setQuality(quality - 1); } }
+// the first seconds of a run are skipped (shaders and textures still settling), and only two slow stretches in a row count
+let perfSkip = 3, perfBad = 0;
+function perf(dt){ if (HQ || state !== 'play' || quality === 0) return; if (perfSkip > 0){ perfSkip -= dt; return; } perfT += dt; perfN++; perfSum += dt;
+  if (perfT > 2.5){ const avg = perfSum / perfN; perfT = perfN = perfSum = 0; perfBad = avg > .027 ? perfBad + 1 : 0; if (perfBad >= 2){ perfBad = 0; setQuality(quality - 1); } } }
 function loop(now){
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   const sdt = slowT > 0 ? dt * .35 : dt; slowT = Math.max(0, slowT - dt);

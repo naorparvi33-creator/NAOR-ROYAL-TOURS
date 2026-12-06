@@ -599,7 +599,23 @@ function facades(parent, nBuildings){
   const balGeo = (() => { const s = new T.BoxGeometry(1, .2, 1.35); s.translate(0, 0, .675); const p = new T.BoxGeometry(1, 1.05, .12); p.translate(0, .6, 1.3); return merge([s, p]); })();
   const balM = new T.MeshStandardMaterial({color:lin('#f3efe8'), roughness:.8});
   const shopGeo = new T.PlaneGeometry(1, 2.7); shopGeo.translate(0, 1.55, .04);
-  const shopM = new T.MeshStandardMaterial({color:lin('#2a3138'), roughness:.05, metalness:.8, emissive:lin('#ffc77a'), emissiveIntensity:0});
+  // a lit shop seen through its window: warm interior, shelves of goods, mullions, a door and glass glare
+  const shopTex = canvasTex(1024, 384, (c, w, h) => {
+    const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#fff1d6'); g.addColorStop(.55, '#f0cf98'); g.addColorStop(1, '#9c7448'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+    const goods = ['#c0392b', '#2e86c1', '#f4d03f', '#27ae60', '#ffffff', '#8e44ad', '#e67e22', '#1c2833', '#f5b7b1', '#76d7c4'];
+    for (let y = 92; y < h - 60; y += 62){
+      c.fillStyle = '#6b4a2b'; c.fillRect(0, y + 44, w, 7);
+      for (let x = 6; x < w; ){ const bw = 10 + Math.random() * 26, bh = 16 + Math.random() * 26; c.fillStyle = goods[Math.floor(Math.random() * goods.length)]; c.fillRect(x, y + 44 - bh, bw, bh); c.fillStyle = 'rgba(255,255,255,.25)'; c.fillRect(x, y + 44 - bh, 3, bh); x += bw + 2 + Math.random() * 6; }
+    }
+    for (let i = 0; i < 7; i++){ const x = 60 + Math.random() * (w - 120); const r = c.createRadialGradient(x, 40, 2, x, 40, 120); r.addColorStop(0, 'rgba(255,250,225,.85)'); r.addColorStop(1, 'rgba(255,240,200,0)'); c.fillStyle = r; c.fillRect(x - 120, 0, 240, 200); }
+    c.fillStyle = '#1b1f23'; c.fillRect(0, 0, w, 30); c.fillRect(0, h - 34, w, 34);
+    [0, w / 3, 2 * w / 3, w].forEach(x => c.fillRect(x - 8, 0, 16, h));
+    c.fillRect(w / 2 - 70, 30, 12, h); c.fillRect(w / 2 + 58, 30, 12, h);
+    c.fillStyle = 'rgba(20,24,28,.35)'; c.fillRect(w / 2 - 58, 30, 116, h - 64);
+    c.fillStyle = '#c9a24a'; c.fillRect(w / 2 + 36, h * .52, 6, 46);
+    c.fillStyle = 'rgba(255,255,255,.16)'; for (let k = 0; k < 3; k++){ const x = k * w / 3 + 40; c.beginPath(); c.moveTo(x, 30); c.lineTo(x + 70, 30); c.lineTo(x - 40, h - 34); c.lineTo(x - 110, h - 34); c.fill(); }
+  });
+  const shopM = new T.MeshStandardMaterial({map:shopTex, emissiveMap:shopTex, emissive:new T.Color(1, 1, 1), emissiveIntensity:.35, roughness:.12, metalness:.15});
   const awnGeo = (() => { const g = new T.BoxGeometry(1, .08, 1.3); g.translate(0, 0, .65); g.rotateX(.32); g.translate(0, 3.15, 0); return g; })();
   const awnM = new T.MeshStandardMaterial({roughness:.85, side:T.DoubleSide});
   const F = inst(frameGeo, frameM, N * PER, 1), G = inst(paneGeo, glassM, N * PER), Li = inst(paneGeo, litM, N * PER, 1), S = inst(shutGeo, shutM, N * SH, 1),
@@ -651,7 +667,7 @@ function facades(parent, nBuildings){
         }
       }
     });
-    shopM.emissiveIntensity = c.night ? .45 : .03;
+    shopM.emissiveIntensity = c.night ? 1.1 : .35;
     all.forEach(im => { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; });
   }
   return {decorate, clear};
