@@ -482,6 +482,21 @@ function wallMat(name, color){
   return (WALLC[key] = m);
 }
 
+/* A photographed HDR sky is stored as two PNG images: the colour mantissas (RGB) and the shared exponent (grey),
+   which is the Radiance RGBE format split in two, without loss. Here they are joined back into a half-float texture. */
+function img(url){ return fetch(url).then(r => { if (!r.ok) throw new Error(url); return r.blob(); }).then(b => createImageBitmap(b, {colorSpaceConversion:'none', premultiplyAlpha:'none'})); }
+function pixels(bm){ const c = canvas(bm.width, bm.height), x = c.getContext('2d', {willReadFrequently:true}); x.drawImage(bm, 0, 0); return x.getImageData(0, 0, bm.width, bm.height).data; }
+function hdrPng(base){
+  return Promise.all([img(base + '.rgb.png'), img(base + '.exp.png')]).then(([a, b]) => {
+    const w = a.width, h = a.height, m = pixels(a), e = pixels(b), out = new Uint16Array(w * h * 4), tab = new Float32Array(256), H = T.DataUtils.toHalfFloat;
+    for (let i = 1; i < 256; i++) tab[i] = Math.pow(2, i - 136);
+    const one = H(1);
+    for (let i = 0, n = w * h; i < n; i++){ const f = tab[e[i * 4]], k = i * 4; out[k] = H(Math.min(m[k] * f, 65000)); out[k + 1] = H(Math.min(m[k + 1] * f, 65000)); out[k + 2] = H(Math.min(m[k + 2] * f, 65000)); out[k + 3] = one; }
+    const t = new T.DataTexture(out, w, h, T.RGBAFormat, T.HalfFloatType); t.colorSpace = T.LinearSRGBColorSpace;
+    t.minFilter = T.LinearFilter; t.magFilter = T.LinearFilter; t.generateMipmaps = false; t.flipY = true; t.needsUpdate = true; return t;
+  });
+}
+
 /* skies: a photographed HDR sky per mood gives the background, the reflections and the sun's direction and colour.
    Until it has loaded (or if it fails) the painted sky shader stands in. */
 const SKYF = {clear:'clear', cloudy:'cloudy', sunset:'sunset', dusk:'dusk', overcast:'overcast', night:'night'};
@@ -496,14 +511,14 @@ const SKYINFO = {
   night:{sunU:.599, sunEl:17, sunColor:'#a9bcff', sunI:.35, horizon:'#141a2a', bg:.22, env:.28}
 };
 function skies(R, scene){
-  const pm = new T.PMREMGenerator(R), loader = new window.RPLIB.HDRLoader(), store = {}, painted = sky();
+  const pm = new T.PMREMGenerator(R), store = {}, painted = sky();
   painted.visible = false; scene.add(painted);
   const envScene = new T.Scene(), envSky = sky(); envScene.add(envSky); envSky.material.toneMapped = false;
   let want = null;
   function load(mood){
     if (store[mood]) return store[mood].p;
     const e = store[mood] = {};
-    e.p = new Promise(res => loader.load(PH + 'sky/' + SKYF[mood] + '.hdr', t => { t.mapping = T.EquirectangularReflectionMapping; e.bg = t; e.env = pm.fromEquirectangular(t).texture; res(e); }, undefined, () => { e.fail = true; res(e); }));
+    e.p = hdrPng(PH + 'sky/' + SKYF[mood]).then(t => { t.mapping = T.EquirectangularReflectionMapping; e.bg = t; e.env = pm.fromEquirectangular(t).texture; return e; }, () => { e.fail = true; return e; });
     return e.p;
   }
   function apply(c){
@@ -655,7 +670,7 @@ function deco(i){ const d = DECO[i % DECO.length]; return prop(d[0], d[1]) || ne
 const MODELS = {};
 function loadModels(names, progress){
   const ld = new window.RPLIB.GLTFLoader(); let done = 0;
-  return Promise.all(names.map(n => new Promise(res => ld.load(PH + 'models/' + n + '.glb', g => {
+  return Promise.all(names.map(n => new Promise(res => ld.load(PH + 'models/' + n + '.gltf.json', g => {
     g.scene.traverse(o => { if (o.isMesh){ o.castShadow = true; o.receiveShadow = true; if (o.material && o.material.map) o.material.map.anisotropy = 4; } });
     MODELS[n] = g.scene; done++; progress && progress(done / names.length); res(); }, undefined, () => { done++; progress && progress(done / names.length); res(); }))));
 }
