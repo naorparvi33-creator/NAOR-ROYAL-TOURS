@@ -175,7 +175,7 @@ for (let i = 0; i < 34; i++){ const m = new T.Mesh(streakGeo, streakM); const a 
   m.position.set(Math.cos(a) * r * 1.3, Math.sin(a) * r, -Math.random() * 30); m.rotation.z = 0; m.frustumCulled = false; m.renderOrder = 5; cam.add(m); streaks.push(m); }
 const dustTex = W.canvasTex(64, 64, (c) => { const g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); });
 const dust = []; for (let i = 0; i < 26; i++){ const sp = new T.Sprite(new T.SpriteMaterial({map:dustTex, color:0xd9cdb8, transparent:true, opacity:0, depthWrite:false})); sp.visible = false; scene.add(sp); dust.push({sp, t:9}); }
-let baseFov = 60, dustK = 0, slowT = 0, fovKick = 0, squash = 0;
+let camX = 0, camY = 0, baseFov = 60, dustK = 0, slowT = 0, fovKick = 0, squash = 0;
 function puff(x, y, z, n, col){ for (let i = 0; i < n; i++){ const d = dust[dustK++ % dust.length]; d.t = 0; d.life = .45 + Math.random() * .4; d.sp.visible = true; d.sp.material.color.set(col || 0xd9cdb8);
   d.sp.position.set(x + (Math.random() - .5) * .5, y + .1, z + .2); d.vx = (Math.random() - .5) * 1.5; d.vy = .6 + Math.random() * 1.2; d.vz = 2 + Math.random() * 3; } }
 
@@ -457,7 +457,7 @@ function step(dt){
         if (o.kind === 'barrier' && o.lane === lane && py > .5) mission('jumps', 1);
         if (o.kind === 'sign' && o.lane === lane) mission('slides', 1);
         if (Math.abs(o.lane - lane) === 1 && o.lane === laneFrom && clock - laneT < .45 && !POW[o.kind]){
-          score += 50 * mult; pop(`כמעט! +${50 * mult}`); AU.play('close'); mission('close', 1); if (!reduce){ slowT = .32; fovKick = 6; } }
+          score += 50 * mult; pop(`כמעט! +${50 * mult}`); AU.play('close'); mission('close', 1);  }
       }
     }
     for (let i = objs.length - 1; i >= 0; i--){ const o = objs[i]; if (o.dead || o.s < travel - 12){ o.o.visible = false; objs.splice(i, 1); } }
@@ -487,25 +487,26 @@ function render(rdt){ rdt = rdt || .016;
   u.tilt.rotation.x += ((sliding ? -1.42 : (air ? -vy * .025 : 0)) - u.tilt.rotation.x) * .3;
   if (state === 'dead'){ u.tilt.rotation.x = -Math.min(1.6, deadT * 5); u.tilt.rotation.y = deadT * 3; }
   else u.tilt.rotation.y = 0;
-  u.bag.position.y = .72 + (!air && !sliding && state !== 'dead' ? Math.abs(Math.sin(clock * 17)) * .035 : 0);
+  u.bag.position.y = .72 + (!air && !sliding && state !== 'dead' ? Math.abs(Math.sin(clock * 17)) * .008 : 0);
   u.wings.visible = jet > 0; u.bubble.visible = shield > 0 || (invuln > 0 && Math.floor(clock * 12) % 2 === 0);
   u.shadow.position.set(px, groundAt0() + .03, 0); u.shadow.scale.setScalar(Math.max(.35, 1 - (py - groundAt0()) * .18));
   // camera
-  const sh = shake > 0 && !reduce ? (Math.random() - .5) * shake * .9 : 0;
-  const portrait = cam.aspect < .9;
-  cam.position.set(px * .55 + sh, (portrait ? 3.5 : 3.2) + py * .5 + sh, portrait ? 7.1 : 6.6);
-  cam.lookAt(px * .5, (portrait ? 1.6 : 1.35) + py * .35, -14);
-  cam.rotation.z += (px - LX[lane]) * .035;
+  // a calm camera: it glides after the suitcase instead of copying every move (only a crash shakes it, briefly)
+  const sh = state === 'dead' && shake > 0 && !reduce ? Math.sin(clock * 40) * shake * .25 : 0;
+  const portrait = cam.aspect < .9, k = 1 - Math.exp(-rdt * 4);
+  camX += (px * .3 - camX) * k; camY += (py * .22 - camY) * k;
+  cam.position.set(camX + sh, (portrait ? 3.5 : 3.2) + camY, portrait ? 7.1 : 6.6);
+  cam.lookAt(camX * .9, (portrait ? 1.6 : 1.35) + camY * .6, -14);
   // a wider lens as the speed builds (and a punch on boosts and near misses)
   const fast = state === 'play' ? Math.max(0, Math.min(1, (speed - 13.5) / 13)) : 0;
-  const fovT = baseFov + fast * 8 + fovKick + (jet > 0 ? 6 : 0);
+  const fovT = baseFov + fast * 2.5 + (jet > 0 ? 2 : 0);
   if (Math.abs(cam.fov - fovT) > .05){ cam.fov += (fovT - cam.fov) * .12; cam.updateProjectionMatrix(); }
   fovKick *= .9;
-  streakM.opacity = state === 'play' ? Math.min(.55, fast * .45 + (jet > 0 ? .35 : 0)) : 0;
+  streakM.opacity = 0; streakM.visible = false;
   const sv = speed * 2.2 * rdt;
   for (const m of streaks){ m.position.z += sv; if (m.position.z > 2){ m.position.z = -26 - Math.random() * 6; const a = Math.random() * Math.PI * 2, r = 1.6 + Math.random() * 2.6; m.position.x = Math.cos(a) * r * 1.3; m.position.y = Math.sin(a) * r; } }
   // wheel dust while rolling on the ground
-  if (state === 'play' && !air && !jet && Math.random() < speed * rdt * .5) puff(px, groundAt0(), 0, 1);
+
   for (const d of dust){ if (d.t > d.life) { d.sp.visible = false; continue; } d.t += rdt; const k = d.t / d.life;
     d.sp.position.x += d.vx * rdt; d.sp.position.y += d.vy * rdt; d.sp.position.z += d.vz * rdt; d.sp.material.opacity = (1 - k) * .35; d.sp.scale.setScalar(.25 + k * .9); }
   squash *= .82; u.bag.scale.set(1 + squash * .45, 1 - squash, 1 + squash * .45);
