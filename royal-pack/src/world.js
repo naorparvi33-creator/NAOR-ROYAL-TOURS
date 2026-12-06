@@ -37,18 +37,18 @@ function shadowAll(g){ g.traverse(o => { if (o.isMesh) o.castShadow = true; }); 
    sky: top and horizon. sun: height and side in degrees, colour, strength. style: building facades.
    night: lights on. sea: the side that opens to the sea (-1 left, 1 right). clouds: 0 to 1. */
 const CITIES = {
-  TLV:{he:'תל אביב', en:'TEL AVIV', mood:'clear', awn:['#1f6fb2','#e8c690','#2b8a6e','#d0562b'], balc:true, sky:['#3f8fd2','#f6dcc0'], sun:[28, -40, '#ffe2bf', 2.6], clouds:.35, ground:'#cdb894', road:'#4a4744', side:'#d9cdb8', style:['white', 'glass', 'white'], bld:['#f1ece3','#e8dfcf','#dfe4e6','#f6efe2'], hb:[8,24], win:'#ffd9a0', car:'#e9e9e6', palms:true, sea:-1, lm:'azrieli', stamp:'#1f6fb2'},
-  ATH:{he:'אתונה', en:'ATHENS', mood:'clear', awn:['#1f5fa8','#f4f1ea','#2b6e4a'], sky:['#2a84d0','#e2f0fb'], sun:[48, 30, '#fff4e2', 3], clouds:.15, ground:'#cdbb98', road:'#4f4b46', side:'#e6ddcc', style:['white'], bld:['#f7f4ee','#f1ebe0','#ebe3d3'], hb:[5,12], win:'#ffe3b0', car:'#f2f2f2', accent:'#1f5fa8', trees:true, lm:'parthenon', stamp:'#1f5fa8'},
-  RHO:{he:'רודוס', en:'RHODES', mood:'cloudy', awn:['#1d74b8','#f4f1ea'], sky:['#1688c8','#d6f1ff'], sun:[42, -25, '#fff4e2', 3], clouds:.2, ground:'#ddc9a0', road:'#504c47', side:'#efe6d4', style:['white'], bld:['#f8f6f0','#efe6d2','#e6eef1'], hb:[4,9], win:'#ffe3b0', car:'#f4f4f4', accent:'#1d74b8', sea:1, palms:true, lm:'windmill', stamp:'#0f8fb4'},
-  FCO:{he:'רומא', en:'ROME', mood:'sunset', awn:['#7a2a24','#2b4a2e','#c9a066'], sky:['#cf7a4c','#ffd9a8'], sun:[12, 35, '#ffb877', 2.8], clouds:.45, ground:'#bf9a6c', road:'#4d443d', side:'#d9c19a', style:['stone'], bld:['#d9893f','#c96b3c','#e2ab64','#d39d68'], hb:[8,16], win:'#ffd18a', car:'#ece6da', roof:'#9c4a2a', trees:true, lm:'colosseum', stamp:'#a8432a'},
-  PRG:{he:'פראג', en:'PRAGUE', mood:'dusk', awn:['#5a1f2a','#24402f','#b07a45'], sky:['#4d3f6e','#f0b088'], sun:[8, -30, '#ffa66b', 2.4], clouds:.55, ground:'#9a8c79', road:'#403c38', side:'#c3b6a2', style:['stone'], bld:['#ecd0a8','#d98c6b','#e9e0c8','#c9a87e','#d7c38f'], hb:[9,15], win:'#ffcc80', car:'#d8d2c8', roof:'#a8462a', trees:true, lm:'tyn', stamp:'#7a3e8a'},
-  BUD:{he:'בודפשט', en:'BUDAPEST', mood:'night', awn:['#3a2a1e','#5a1f2a','#24402f'], sky:['#070d24','#2f2a58'], sun:[30, 40, '#9fb2ff', .45], clouds:.3, ground:'#25242b', road:'#1c1b20', side:'#38353e', style:['stone'], bld:['#6d6258','#7a6c5c','#5e5852'], hb:[9,16], win:'#ffc46a', night:true, car:'#d9d2c4', trees:true, lm:'parliament', stamp:'#c2862e'},
-  DXB:{he:'דובאי', en:'DUBAI', mood:'sunset', awn:['#c48a2c','#f4f1ea','#3a2a1e'], sky:['#d9934f','#fbe0b4'], sun:[18, 20, '#ffe6c4', 2.6], clouds:.1, ground:'#dcbb84', road:'#4c4641', side:'#e5d2ad', style:['glass', 'glass', 'white'], bld:['#7fa3bd','#a9c0cf','#d9ccb5','#5f8098'], hb:[18,44], win:'#fff0c8', car:'#f6f6f6', palms:true, lm:'burj', stamp:'#c48a2c'},
-  LHR:{he:'לונדון', en:'LONDON', mood:'overcast', awn:['#1d3b2a','#7a2a24','#14213d'], sky:['#6f7e8e','#d0d6dc'], sun:[25, -30, '#e8ecf2', 1.6], clouds:.9, ground:'#66705f', road:'#36383c', side:'#9f9a90', style:['brick', 'stone', 'brick'], bld:['#8a4b3a','#b9a48a','#9a9a96','#77402f'], hb:[10,18], win:'#ffd9a0', car:'#151517', bus:true, trees:true, lm:'bigben', stamp:'#b3261e'},
-  BER:{he:'ברלין', en:'BERLIN', mood:'cloudy', awn:['#2a2a2a','#7a2a24','#c9a066'], sky:['#4f86bf','#dfe8ef'], sun:[34, -35, '#fff1dc', 2.6], clouds:.5, ground:'#7f8a74', road:'#3d3f42', side:'#bebcb5', style:['stone', 'glass'], bld:['#d9d6cf','#b9b5ad','#e8e4dc','#a7a29a'], hb:[11,19], win:'#ffe0a8', car:'#eec32a', trees:true, lm:'brandenburg', stamp:'#3a3a3a'},
-  LCA:{he:'לרנקה', en:'LARNACA', mood:'clear', awn:['#2b8a6e','#f4f1ea','#1f6fb2'], sky:['#1f95d4','#e6f6ff'], sun:[50, 25, '#fff4e2', 3], clouds:.2, ground:'#e2cfa4', road:'#4f4a45', side:'#eadfc6', style:['white'], bld:['#f4ead8','#e8d7b8','#f8f2e8'], hb:[4,10], win:'#ffe3b0', car:'#ffffff', sea:-1, palms:true, lm:'lighthouse', stamp:'#2b8a6e'},
-  JFK:{he:'ניו יורק', en:'NEW YORK', mood:'night', awn:['#14213d','#7a2a24','#2a2a2a'], sky:['#04081a','#251f48'], sun:[35, -40, '#9fb2ff', .4], clouds:.25, ground:'#1f1e24', road:'#17161b', side:'#33313a', style:['glass', 'stone', 'brick'], bld:['#4a5568','#5c5650','#6a5f55','#3c4454'], hb:[24,52], win:'#ffd890', night:true, car:'#f2b90f', taxi:true, lm:'empire', stamp:'#d4a017'},
-  BAK:{he:'באקו', en:'BAKU', mood:'night', awn:['#5a1f2a','#24402f','#3a2a1e'], sky:['#0d0619','#43193a'], sun:[30, 30, '#c0a0ff', .4], clouds:.2, ground:'#28212c', road:'#1b171f', side:'#372f3c', style:['stone', 'glass'], bld:['#5e5466','#6b6070','#4c4656'], hb:[9,19], win:'#ffb36b', night:true, car:'#e8e2da', palms:true, lm:'flames', stamp:'#d0562b'}
+  TLV:{he:'תל אביב', en:'TEL AVIV', mood:'clear', awn:['#1f6fb2','#e8c690','#2b8a6e','#d0562b'], balc:true, sky:['#2f86e0','#ffe2bd'], sun:[30, -40, '#ffe2b8', 3.2], clouds:.35, ground:'#cdb894', road:'#4a4744', side:'#d9cdb8', style:['white', 'glass', 'white'], bld:['#f1ece3','#e8dfcf','#dfe4e6','#f6efe2'], hb:[8,24], win:'#ffd9a0', car:'#e9e9e6', palms:true, sea:-1, lm:'azrieli', stamp:'#1f6fb2'},
+  ATH:{he:'אתונה', en:'ATHENS', mood:'clear', awn:['#1f5fa8','#f4f1ea','#2b6e4a'], sky:['#2a7fd8','#d9efff'], sun:[38, 30, '#fff1d8', 3.2], clouds:.3, ground:'#cdbb98', road:'#4f4b46', side:'#e6ddcc', style:['white'], bld:['#f7f4ee','#f1ebe0','#ebe3d3'], hb:[5,12], win:'#ffe3b0', car:'#f2f2f2', accent:'#1f5fa8', trees:true, lm:'parthenon', stamp:'#1f5fa8'},
+  RHO:{he:'רודוס', en:'RHODES', mood:'cloudy', awn:['#1d74b8','#f4f1ea'], sky:['#1f8fd6','#d4f1ff'], sun:[36, -25, '#fff1d8', 3.2], clouds:.35, ground:'#ddc9a0', road:'#504c47', side:'#efe6d4', style:['white'], bld:['#f8f6f0','#efe6d2','#e6eef1'], hb:[4,9], win:'#ffe3b0', car:'#f4f4f4', accent:'#1d74b8', sea:1, palms:true, lm:'windmill', stamp:'#0f8fb4'},
+  FCO:{he:'רומא', en:'ROME', mood:'sunset', awn:['#7a2a24','#2b4a2e','#c9a066'], sky:['#4b7cc8','#ffc890'], sun:[16, 35, '#ffb877', 3.3], clouds:.45, ground:'#bf9a6c', road:'#4d443d', side:'#d9c19a', style:['stone'], bld:['#d9893f','#c96b3c','#e2ab64','#d39d68'], hb:[8,16], win:'#ffd18a', car:'#ece6da', roof:'#9c4a2a', trees:true, lm:'colosseum', stamp:'#a8432a'},
+  PRG:{he:'פראג', en:'PRAGUE', mood:'dusk', awn:['#5a1f2a','#24402f','#b07a45'], sky:['#575ea6','#ffb08a'], sun:[13, -30, '#ffa66b', 3], clouds:.5, ground:'#9a8c79', road:'#403c38', side:'#c3b6a2', style:['stone'], bld:['#ecd0a8','#d98c6b','#e9e0c8','#c9a87e','#d7c38f'], hb:[9,15], win:'#ffcc80', car:'#d8d2c8', roof:'#a8462a', trees:true, lm:'tyn', stamp:'#7a3e8a'},
+  BUD:{he:'בודפשט', en:'BUDAPEST', mood:'night', awn:['#3a2a1e','#5a1f2a','#24402f'], sky:['#1b1f4a','#e86a5a'], sun:[20, 40, '#8fa8ff', 1.1], clouds:.35, ground:'#3a3550', road:'#34324a', side:'#5a5470', style:['stone'], bld:['#8a7a8e','#9a8478','#7a7290'], hb:[9,16], win:'#ffc46a', night:true, car:'#d9d2c4', trees:true, lm:'parliament', stamp:'#c2862e'},
+  DXB:{he:'דובאי', en:'DUBAI', mood:'sunset', awn:['#c48a2c','#f4f1ea','#3a2a1e'], sky:['#3d7fc4','#ffd29a'], sun:[18, 20, '#ffd6a0', 3.3], clouds:.2, ground:'#dcbb84', road:'#4c4641', side:'#e5d2ad', style:['glass', 'glass', 'white'], bld:['#7fa3bd','#a9c0cf','#d9ccb5','#5f8098'], hb:[18,44], win:'#fff0c8', car:'#f6f6f6', palms:true, lm:'burj', stamp:'#c48a2c'},
+  LHR:{he:'לונדון', en:'LONDON', mood:'clear', awn:['#1d3b2a','#7a2a24','#14213d'], sky:['#3f86d0','#e4edf5'], sun:[30, -30, '#fff0dc', 3], clouds:.6, ground:'#7a9a5a', road:'#4a4c55', side:'#cfc6b4', style:['brick', 'stone', 'brick'], bld:['#b5553e','#e8d6b4','#c9b48e','#a4482f'], hb:[10,18], win:'#ffd9a0', car:'#151517', bus:true, trees:true, lm:'bigben', stamp:'#b3261e'},
+  BER:{he:'ברלין', en:'BERLIN', mood:'cloudy', awn:['#2a2a2a','#7a2a24','#c9a066'], sky:['#3f82cc','#e6eef6'], sun:[32, -35, '#fff1dc', 3.1], clouds:.5, ground:'#7f8a74', road:'#3d3f42', side:'#bebcb5', style:['stone', 'glass'], bld:['#d9d6cf','#b9b5ad','#e8e4dc','#a7a29a'], hb:[11,19], win:'#ffe0a8', car:'#eec32a', trees:true, lm:'brandenburg', stamp:'#3a3a3a'},
+  LCA:{he:'לרנקה', en:'LARNACA', mood:'clear', awn:['#2b8a6e','#f4f1ea','#1f6fb2'], sky:['#1f95d4','#e6f6ff'], sun:[40, 25, '#fff4e2', 3.2], clouds:.3, ground:'#e2cfa4', road:'#4f4a45', side:'#eadfc6', style:['white'], bld:['#f4ead8','#e8d7b8','#f8f2e8'], hb:[4,10], win:'#ffe3b0', car:'#ffffff', sea:-1, palms:true, lm:'lighthouse', stamp:'#2b8a6e'},
+  JFK:{he:'ניו יורק', en:'NEW YORK', mood:'night', awn:['#14213d','#7a2a24','#2a2a2a'], sky:['#14183e','#d8607a'], sun:[25, -40, '#8fa8ff', 1.1], clouds:.3, ground:'#3a3550', road:'#323048', side:'#56506c', style:['glass', 'stone', 'brick'], bld:['#5a6688','#7a6a78','#8a7468','#4e5a80'], hb:[24,52], win:'#ffd890', night:true, car:'#f2b90f', taxi:true, lm:'empire', stamp:'#d4a017'},
+  BAK:{he:'באקו', en:'BAKU', mood:'night', awn:['#5a1f2a','#24402f','#3a2a1e'], sky:['#1d1240','#f07a50'], sun:[20, 30, '#a890ff', 1.1], clouds:.3, ground:'#3d3048', road:'#363046', side:'#5c4e66', style:['stone', 'glass'], bld:['#7e6a88','#8e7690','#6a5e84'], hb:[9,19], win:'#ffb36b', night:true, car:'#e8e2da', palms:true, lm:'flames', stamp:'#d0562b'}
 };
 const ORDER = ['ATH','RHO','FCO','PRG','BUD','DXB','LHR','BER','LCA','JFK','BAK'];
 
@@ -60,13 +60,13 @@ float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f
 float fbm(vec2 p){ float v = 0.0, a = 0.5; for (int i = 0; i < 5; i++){ v += a * noise(p); p *= 2.03; a *= 0.5; } return v; }
 void main(){
   vec3 d = normalize(vW); float h = max(d.y, 0.0);
-  vec3 col = mix(uHor, uTop, pow(h, 0.5));
+  vec3 col = mix(uHor, uTop, smoothstep(0.0, 0.55, pow(h, 0.7)));
   col = mix(col, uHor * 0.8, smoothstep(0.0, -0.2, d.y));
   float s = max(dot(d, uSun), 0.0);
   col += uSunC * (pow(s, 900.0) * 14.0 + pow(s, 24.0) * 0.45 + pow(s, 4.0) * 0.12) * (1.0 - uNight * 0.75);
   if (d.y > 0.0){
     vec2 uv = d.xz / (d.y + 0.15) * 1.3 + vec2(uTime * 0.006, uTime * 0.002);
-    float c = smoothstep(0.48, 0.82, fbm(uv)) * uCloud * smoothstep(0.0, 0.18, d.y);
+    float c = 0.0;
     vec3 lit = mix(vec3(1.0), uSunC, 0.35) * (1.0 - uNight * 0.88) + uHor * 0.25;
     vec3 shade = mix(uHor, uTop, 0.4) * 0.75;
     col = mix(col, mix(shade, lit, smoothstep(0.3, 0.9, fbm(uv + 0.35)) * 0.6 + pow(s, 3.0) * 0.4), c * 0.9);
@@ -203,7 +203,7 @@ function landmark(code){ const c = CITIES[code]; const g = LM[c.lm](); g.userDat
 
 /* ---------------- Trees ---------------- */
 function palm(scale){
-  const g = new T.Group(), trunk = mat('#8a6a48', {r:.95}), leaf = mat('#3d7a35', {r:.8, side:1});
+  const g = new T.Group(), trunk = mat('#8a6a48', {r:.95}), leaf = mat('#3f9a3a', {r:.75, side:1});
   for (let i = 0; i < 7; i++){ const s = cyl(g, .19 - i * .012, .24 - i * .012, 1.15, 9, trunk, Math.sin(i * .3) * .3 * i / 6, .58 + i * 1.08, 0); s.rotation.z = -.05 * i; }
   const top = new T.Vector3(.62, 7.6, 0);
   const frond = new T.PlaneGeometry(3.4, .75, 6, 1); const p = frond.attributes.position;
@@ -211,12 +211,12 @@ function palm(scale){
   for (let i = 0; i < 9; i++){ const f = new T.Mesh(frond, leaf); f.castShadow = true; f.position.copy(top); f.rotation.set(0, i / 9 * Math.PI * 2 + i * .2, .25 - (i % 3) * .12); g.add(f); }
   g.scale.setScalar(scale || 1); return g;
 }
-const leafGeo = (() => { const g = new T.IcosahedronGeometry(1, 2), p = g.attributes.position;
+const leafGeo = (() => { const g = new T.IcosahedronGeometry(1, 1), p = g.attributes.position;
   for (let i = 0; i < p.count; i++){ const v = new T.Vector3().fromBufferAttribute(p, i), n = 1 + (Math.sin(v.x * 5.1) * Math.cos(v.y * 4.3) * Math.sin(v.z * 6.7)) * .16; p.setXYZ(i, v.x * n, v.y * n, v.z * n); }
   const nr = g.attributes.normal; for (let i = 0; i < p.count; i++){ const v = new T.Vector3().fromBufferAttribute(p, i).normalize(); nr.setXYZ(i, v.x, v.y, v.z); } return g; })();
+const LEAFM = {}; function leafM(c){ return LEAFM[c] || (LEAFM[c] = new T.MeshStandardMaterial({color:lin(c), roughness:.8, flatShading:true})); }
 function tree(){
-  const scan = prop('tree_small_02', 6.5 + Math.random() * 1.5); if (scan) return scan;
-  const g = new T.Group(), trunk = mat('#5a4434', {r:.95}), leaf = mat('#4f7a3c', {r:.85}), leaf2 = mat('#668c45', {r:.85});
+  const g = new T.Group(), trunk = mat('#6b4a32', {r:.95}), leaf = leafM('#4f9a3a'), leaf2 = leafM('#7cbf4a');
   cyl(g, .16, .24, 3.2, 8, trunk, 0, 1.6, 0);
   [[0, 4.2, 0, 1.7, leaf], [.9, 3.6, .3, 1.15, leaf2], [-.8, 3.8, -.2, 1.25, leaf], [.1, 5.1, .2, 1.1, leaf2]].forEach(([x, y, z, s, m]) => { const b = add(g, leafGeo, m, x, y, z); b.scale.setScalar(s); });
   return g;
@@ -262,7 +262,7 @@ function styleBuilding(b, city, rnd){
     u.body.material = [u.m, u.m, u.roofTop, u.roofTop, u.m, u.m];
   } else {
     // the photographed wall is tinted towards the city's colour (brick and stone only lightly, so they stay real)
-    const tint = style === 'brick' || style === 'stone' ? '#' + new T.Color(colour).lerp(new T.Color('#ffffff'), .55).getHexString() : colour;
+    const tint = colour;
     const wm = wallMat(WALLTEX[style] || 'plaster', tint);
     u.body.material = [wm, wm, u.roofTop, u.roofTop, wm, wm];
   }
@@ -389,7 +389,7 @@ function lamp(){
 
 /* ---------------- The suitcase (the same model as on the website) ---------------- */
 const SKINS = {
-  caramel:{he:'קרמל', body:'#b07a45', band:'#2a1d13', price:0},
+  caramel:{he:'קרמל', body:'#d8893a', band:'#2a1d13', price:0},
   cream:{he:'בז׳ שמנת', body:'#e2d0b0', band:'#7a5531', price:250},
   black:{he:'שחור', body:'#1d1916', band:'#c9a066', price:600},
   white:{he:'לבן', body:'#f7f4ef', band:'#b07a45', price:1200},
@@ -397,7 +397,7 @@ const SKINS = {
 };
 function suitcase(){
   const root = new T.Group(), tilt = new T.Group(); root.add(tilt);
-  const bodyM = new T.MeshPhysicalMaterial({color:0xffffff, roughness:.42, metalness:.02, clearcoat:.55, clearcoatRoughness:.22});
+  const bodyM = new T.MeshPhysicalMaterial({color:0xffffff, roughness:.32, metalness:.02, clearcoat:1, clearcoatRoughness:.12});
   const bandM = new T.MeshStandardMaterial({color:0x222222, roughness:.55, metalness:.2});
   const metal = mat('#d9d2c6', {r:.2, m:1}), gold = mat('#e2bd84', {r:.25, m:1}), rubber = mat('#151210', {r:.85});
   const bag = new T.Group(); bag.position.y = .72; tilt.add(bag);
@@ -426,125 +426,90 @@ function suitcase(){
   const sh = canvasTex(64, 64, (c) => { const gr = c.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(0,0,0,.45)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gr; c.fillRect(0, 0, 64, 64); });
   const shadow = new T.Mesh(new T.PlaneGeometry(1.3, .9), new T.MeshBasicMaterial({map:sh, transparent:true, depthWrite:false})); shadow.rotation.x = -Math.PI / 2; shadow.position.y = .02;
   root.userData = {tilt, bag, bodyM, bandM, wings, bubble, shadow,
-    skin(k){ const s = SKINS[k] || SKINS.caramel; bodyM.color.copy(lin(s.body)); bandM.color.copy(lin(s.band)); bodyM.metalness = s.shine ? .7 : .02; bodyM.roughness = s.shine ? .25 : .42; }};
+    skin(k){ const s = SKINS[k] || SKINS.caramel; bodyM.color.copy(lin(s.body)); bandM.color.copy(lin(s.band)); bodyM.metalness = s.shine ? .7 : .02; bodyM.roughness = s.shine ? .25 : .32; }};
   return root;
 }
 
 
-/* ================= Real-world assets (Poly Haven, CC0): photographed skies, surfaces and street furniture ================= */
-const PH = 'assets/ph/';
-const TEXF = {asphalt:'asphalt', pavers:'sidewalk', cobble:'cobblestone', plaster:'plaster_white', brick:'brick_red', stone:'stone_limestone', concrete:'concrete', sand:'sand'}; // file stems, set from the asset list
-const TILE = {asphalt:3, pavers:2, cobble:2, plaster:3, brick:2.4, stone:3, concrete:3, sand:4};
-const texLoader = new T.TextureLoader();
-const TEXC = {};
-function texSet(name){
-  if (TEXC[name]) return TEXC[name];
-  const f = PH + 'tex/' + TEXF[name];
-  const ld = (suffix, srgb) => { const t = texLoader.load(f + suffix, undefined, undefined, () => {}); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = T.SRGBColorSpace; return t; };
-  return (TEXC[name] = {map:ld('_diff.jpg', true), normalMap:ld('_nor.jpg'), arm:ld('_arm.jpg')});
+/* ================= Painted surfaces (no photographs): clean, bright and sharp on a phone ================= */
+const SURF = {};
+function paintSurface(name){
+  if (SURF[name]) return SURF[name];
+  seed = 3 + name.length;
+  const t = canvasTex(256, 256, (c, w, h) => {
+    if (name === 'asphalt'){ c.fillStyle = '#c9c9cc'; c.fillRect(0, 0, w, h); for (let i = 0; i < 2600; i++){ const v = 170 + rr() * 60; c.fillStyle = `rgba(${v},${v},${v + 4},.5)`; c.fillRect(rr() * w, rr() * h, 1.5, 1.5); }
+      c.strokeStyle = 'rgba(90,90,96,.25)'; c.lineWidth = 1.2; for (let i = 0; i < 3; i++){ c.beginPath(); let x = rr() * w, y = rr() * h; c.moveTo(x, y); for (let k = 0; k < 6; k++){ x += (rr() - .5) * 30; y += rr() * 18; c.lineTo(x, y); } c.stroke(); } }
+    else if (name === 'pavers'){ c.fillStyle = '#e9e4da'; c.fillRect(0, 0, w, h); for (let y = 0; y < 8; y++) for (let x = 0; x < 4; x++){ const o = (y % 2) * 32, v = 225 + rr() * 22; c.fillStyle = `rgb(${v},${v - 4},${v - 12})`; c.fillRect(x * 64 + o + 2, y * 32 + 2, 60, 28); c.fillRect(x * 64 + o - 256 + 2, y * 32 + 2, 60, 28); } }
+    else if (name === 'sand'){ c.fillStyle = '#f3dfb4'; c.fillRect(0, 0, w, h); for (let i = 0; i < 1500; i++){ c.fillStyle = rr() < .5 ? 'rgba(255,255,255,.35)' : 'rgba(190,150,90,.25)'; c.fillRect(rr() * w, rr() * h, 1.5, 1.5); } }
+    else { c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h); }
+  });
+  t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8;
+  return (SURF[name] = t);
 }
-// a flat surface (road, pavement, sand) with real photographed texture, tiled `rx` x `ry` times
-function surface(name, rx, ry, o){
-  const s = texSet(name), cl = t => { const c = t.clone(); c.repeat.set(rx, ry); return c; };
-  const arm = cl(s.arm);
-  const m = new T.MeshStandardMaterial(Object.assign({map:cl(s.map), normalMap:cl(s.normalMap), aoMap:arm, roughnessMap:arm, metalnessMap:arm, roughness:1, metalness:1, aoMapIntensity:.8}, o || {}));
-  m.normalScale.set(1, 1); return m;
-}
-// walls: the photographed surface is laid in metres on every face, so a big and a small building share one material
+const TILEW = {asphalt:3, pavers:2, sand:4};
+function surface(name, rx, ry, o){ const t = paintSurface(name).clone(); t.repeat.set(rx * 3 / (TILEW[name] || 3), ry * 3 / (TILEW[name] || 3)); t.needsUpdate = true;
+  return new T.MeshStandardMaterial(Object.assign({map:t, roughness:.92, metalness:0}, o || {})); }
+// walls: one flat colour, a touch darker near the ground (soft shade where walls meet the street)
 const WALLC = {};
 function wallMat(name, color){
-  const key = name + color;
-  if (WALLC[key]) return WALLC[key];
-  const s = texSet(name);
-  const m = new T.MeshStandardMaterial({color:lin(color), map:s.map, normalMap:s.normalMap, aoMap:s.arm, roughnessMap:s.arm, metalnessMap:s.arm, roughness:1, metalness:1, aoMapIntensity:.7});
-  const tile = (TILE[name] || 3).toFixed(2);
+  const key = color; if (WALLC[key]) return WALLC[key];
+  const m = new T.MeshStandardMaterial({color:lin(color), roughness:.88, metalness:0});
   m.onBeforeCompile = sh => {
-    sh.vertexShader = sh.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
-      vec3 rpS = vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz));
-      vec3 rpP = position * rpS; vec2 rpUv = abs(normal.x) > .5 ? rpP.zy : (abs(normal.y) > .5 ? rpP.xz : rpP.xy); rpUv /= ${tile};
-      #ifdef USE_MAP
-        vMapUv = rpUv;
-      #endif
-      #ifdef USE_NORMALMAP
-        vNormalMapUv = rpUv;
-      #endif
-      #ifdef USE_AOMAP
-        vAoMapUv = rpUv;
-      #endif
-      #ifdef USE_ROUGHNESSMAP
-        vRoughnessMapUv = rpUv;
-      #endif
-      #ifdef USE_METALNESSMAP
-        vMetalnessMapUv = rpUv;
-      #endif`);
+    sh.vertexShader = 'varying float vRpY;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n vRpY = (modelMatrix * vec4(transformed, 1.0)).y;');
+    sh.fragmentShader = 'varying float vRpY;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb *= mix(0.68, 1.0, smoothstep(0.0, 4.5, vRpY));');
   };
-  m.customProgramCacheKey = () => 'rpwall' + tile;
+  m.customProgramCacheKey = () => 'rpwall2';
   return (WALLC[key] = m);
 }
 
-/* A photographed HDR sky is stored as two PNG images: the colour mantissas (RGB) and the shared exponent (grey),
-   which is the Radiance RGBE format split in two, without loss. Here they are joined back into a half-float texture. */
-function img(url){ return fetch(url).then(r => { if (!r.ok) throw new Error(url); return r.blob(); }).then(b => createImageBitmap(b, {colorSpaceConversion:'none', premultiplyAlpha:'none'})); }
-function pixels(bm){ const c = canvas(bm.width, bm.height), x = c.getContext('2d', {willReadFrequently:true}); x.drawImage(bm, 0, 0); return x.getImageData(0, 0, bm.width, bm.height).data; }
-function hdrPng(base){
-  return Promise.all([img(base + '.rgb.png'), img(base + '.exp.png')]).then(([a, b]) => {
-    const w = a.width, h = a.height, m = pixels(a), e = pixels(b), out = new Uint16Array(w * h * 4), tab = new Float32Array(256), H = T.DataUtils.toHalfFloat;
-    for (let i = 1; i < 256; i++) tab[i] = Math.pow(2, i - 136);
-    const one = H(1);
-    for (let i = 0, n = w * h; i < n; i++){ const f = tab[e[i * 4]], k = i * 4; out[k] = H(Math.min(m[k] * f, 65000)); out[k + 1] = H(Math.min(m[k + 1] * f, 65000)); out[k + 2] = H(Math.min(m[k + 2] * f, 65000)); out[k + 3] = one; }
-    const t = new T.DataTexture(out, w, h, T.RGBAFormat, T.HalfFloatType); t.colorSpace = T.LinearSRGBColorSpace;
-    t.minFilter = T.LinearFilter; t.magFilter = T.LinearFilter; t.generateMipmaps = false; t.flipY = true; t.needsUpdate = true; return t;
+const SKYINFO = {};
+/* Painted clouds: soft cumulus drawn once, shown as far billboards that drift slowly across the sky */
+function cloudTex(v){
+  seed = 17 + v * 7;
+  return canvasTex(512, 256, (c, w, h) => {
+    const puffs = []; const n = 7 + Math.floor(rr() * 4);
+    for (let i = 0; i < n; i++){ const x = 90 + rr() * (w - 180), r = 38 + rr() * 60 * (1 - Math.abs(x - w / 2) / w); puffs.push([x, h * .72 - r * (.55 + rr() * .5), r]); }
+    const draw = (dx, dy, col) => { c.fillStyle = col; puffs.forEach(([x, y, r]) => { c.beginPath(); c.arc(x + dx, y + dy, r, 0, 7); c.fill(); }); c.fillRect(70 + dx, h * .6 + dy, w - 140, h * .12); };
+    c.save(); c.filter = 'blur(6px)';
+    draw(0, 8, 'rgba(150,170,205,1)');            // shade underneath
+    draw(-6, -4, 'rgba(255,255,255,1)');          // lit tops
+    c.restore();
+    const g = c.createLinearGradient(0, h * .35, 0, h * .82); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(160,178,210,.55)');
+    c.globalCompositeOperation = 'source-atop'; c.fillStyle = g; c.fillRect(0, 0, w, h);
+    c.globalCompositeOperation = 'destination-in'; const fade = c.createLinearGradient(0, 0, 0, h); fade.addColorStop(0, 'rgba(0,0,0,1)'); fade.addColorStop(.8, 'rgba(0,0,0,1)'); fade.addColorStop(.9, 'rgba(0,0,0,0)'); c.fillStyle = fade; c.fillRect(0, 0, w, h);
   });
 }
-
-/* skies: a photographed HDR sky per mood gives the background, the reflections and the sun's direction and colour.
-   Until it has loaded (or if it fails) the painted sky shader stands in. */
-const SKYF = {clear:'clear', cloudy:'cloudy', sunset:'sunset', dusk:'dusk', overcast:'overcast', night:'night'};
-// per mood, measured from the photographs: where the sun is (sunU across the panorama, elevation), its colour and strength,
-// the haze colour at the horizon (for the fog), and how bright the sky and its reflections are
-const SKYINFO = {
-  clear:{sunU:.6005, sunEl:42.9, sunColor:'#fff0dc', sunI:4.4, horizon:'#dfe6ee', bg:1, env:0.55},
-  cloudy:{sunU:.5952, sunEl:47.9, sunColor:'#fdf8e8', sunI:3.4, horizon:'#c6ccd6', bg:1, env:0.7},
-  sunset:{sunU:.6001, sunEl:6.1, sunColor:'#ffb27a', sunI:4, horizon:'#f2d6b8', bg:1, env:0.6},
-  dusk:{sunU:.6009, sunEl:11.4, sunColor:'#ffa08a', sunI:1.8, horizon:'#d8c2c8', bg:1, env:0.8},
-  overcast:{sunU:.4671, sunEl:35, sunColor:'#ffeedd', sunI:1.2, horizon:'#b4b3b1', bg:1, env:1.0},
-  night:{sunU:.599, sunEl:17, sunColor:'#a9bcff', sunI:.35, horizon:'#141a2a', bg:.22, env:.28}
-};
+function clouds(){
+  const g = new T.Group(), tex = [0, 1, 2, 3].map(cloudTex), list = [];
+  for (let i = 0; i < 16; i++){
+    const m = new T.SpriteMaterial({map:tex[i % 4], transparent:true, depthWrite:false, fog:false});
+    const sp = new T.Sprite(m); sp.renderOrder = -0.5;
+    sp.userData = {az:(i / 16 - .5) * 2.4 + (Math.random() - .5) * .15, el:.05 + Math.random() * .3, r:420 + Math.random() * 60, s:110 + Math.random() * 90};
+    g.add(sp); list.push(sp);
+  }
+  function place(t){ list.forEach(sp => { const u = sp.userData, az = u.az + t * .004; const ce = Math.cos(u.el);
+    sp.position.set(Math.sin(az) * ce * u.r, Math.sin(u.el) * u.r, -Math.cos(az) * ce * u.r); sp.scale.set(u.s, u.s * .5, 1); }); }
+  place(0);
+  return {group:g, tick:place,
+    set(c){ const n = c.night, sunset = c.mood === 'sunset' || c.mood === 'dusk';
+      list.forEach((sp, i) => { sp.visible = i < Math.round(4 + c.clouds * 14);
+        sp.material.color.copy(n ? lin('#7a6f9e') : sunset ? lin('#ffd9c0') : lin('#ffffff')); sp.material.opacity = n ? .55 : .96; }); }};
+}
 function skies(R, scene){
-  const pm = new T.PMREMGenerator(R), store = {}, painted = sky();
-  painted.visible = false; scene.add(painted);
+  const pm = new T.PMREMGenerator(R), painted = sky(), cl = clouds();
+  scene.add(painted, cl.group);
   const envScene = new T.Scene(), envSky = sky(); envScene.add(envSky); envSky.material.toneMapped = false;
-  let want = null;
-  function load(mood){
-    if (store[mood]) return store[mood].p;
-    const e = store[mood] = {};
-    e.p = hdrPng(PH + 'sky/' + SKYF[mood]).then(t => { t.mapping = T.EquirectangularReflectionMapping; e.bg = t; e.env = pm.fromEquirectangular(t).texture; return e; }, () => { e.fail = true; return e; });
-    return e.p;
-  }
-  function apply(c){
-    const mood = c.mood, e = store[mood];
-    // turn the panorama so its sun sits ahead and a little to the side (where the city's sun angle says)
-    const info = SKYINFO[mood];
-    if (e && e.bg){
-      painted.visible = false; scene.background = e.bg; scene.environment = e.env;
-      const rot = info ? (-(info.sunU * Math.PI * 2) + Math.PI / 2 + c.sun[1] * Math.PI / 180) : 0;
-      scene.backgroundRotation.set(0, rot, 0); scene.environmentRotation.set(0, rot, 0);
-      scene.backgroundIntensity = info ? info.bg : 1; scene.environmentIntensity = info ? info.env : 1;
-    } else {
-      painted.userData.set(c); envSky.userData.set(c); painted.visible = true; scene.background = null;
-      scene.environment = pm.fromScene(envScene, .04, .1, 1000).texture; scene.environmentIntensity = 1;
-    }
-  }
+  let env = null;
   return {
-    load,
-    set(c){ want = c; apply(c); if (!store[c.mood] || !store[c.mood].bg) load(c.mood).then(() => { if (want === c) apply(c); }); },
-    tick(t){ painted.userData.u.uTime.value = t; },
-    // keep only the skies that are needed now, so the phone's memory stays free
-    keep(moods){ Object.keys(store).forEach(k => { if (moods.indexOf(k) < 0 && store[k].bg){ store[k].bg.dispose(); store[k].env.dispose(); delete store[k]; } }); }
+    load(){ return Promise.resolve(); },
+    set(c){ painted.userData.set(c); envSky.userData.set(c); painted.visible = true; scene.background = null; cl.set(c);
+      if (env) env.dispose(); env = pm.fromScene(envScene, .04, .1, 1000).texture; scene.environment = env; scene.environmentIntensity = c.night ? .45 : .45; },
+    tick(t){ painted.userData.u.uTime.value = t; cl.tick(t); },
+    follow(p){ cl.group.position.set(p.x, 0, p.z); },
+    keep(){}
   };
 }
 
-/* the road: photographed asphalt, painted lane lines, kerbs and pavements; it scrolls under the suitcase */
 function road(){
   const g = new T.Group(), L = 900, Z = -L / 2 + 60;
   const asph = surface('asphalt', 7.4 / 3, L / 3);
@@ -552,8 +517,8 @@ function road(){
   // lane paint: worn white paint drawn into a transparent strip
   const paint = canvasTex(256, 512, (c, w, h) => { c.clearRect(0, 0, w, h); seed = 5;
     const dash = (x, wd) => { c.fillStyle = 'rgba(245,242,232,.95)'; c.fillRect(x, 0, wd, h * .45); for (let i = 0; i < 260; i++){ c.clearRect(x + rr() * wd, rr() * h * .45, 1 + rr() * 2, 1 + rr() * 2); } };
-    dash(83, 6); dash(167, 6);
-    c.fillStyle = 'rgba(245,242,232,.95)'; c.fillRect(4, 0, 6, h); c.fillRect(w - 10, 0, 6, h);
+    dash(84, 4); dash(168, 4);
+    c.fillStyle = 'rgba(245,242,232,.85)'; c.fillRect(5, 0, 4, h); c.fillRect(w - 9, 0, 4, h);
     for (let i = 0; i < 600; i++){ const x = rr() < .5 ? 4 + rr() * 6 : w - 10 + rr() * 6; c.clearRect(x, rr() * h, 1.5, 1.5); } });
   paint.repeat.set(1, L / 12);
   const pm = new T.MeshStandardMaterial({map:paint, transparent:true, roughness:.55, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-2});
@@ -565,11 +530,11 @@ function road(){
     const k = new T.Mesh(new T.BoxGeometry(.24, .18, L), curbM); k.position.set(s * 3.82, .09, Z); k.receiveShadow = true; k.castShadow = true; g.add(k);
     const gut = new T.Mesh(new T.PlaneGeometry(.35, L), new T.MeshStandardMaterial({color:lin('#3a3835'), roughness:.6})); gut.rotation.x = -Math.PI / 2; gut.position.set(s * 3.55, .003, Z); g.add(gut);
   });
-  const maps = [asph.map, asph.normalMap, asph.aoMap, paint, walkM.map, walkM.normalMap, walkM.aoMap];
+  const maps = [asph.map, paint, walkM.map];
   const base = maps.map(t => t.repeat.y);
   return {mesh:g,
     scroll(travel){ for (let i = 0; i < maps.length; i++) maps[i].offset.y = travel / L * base[i]; },
-    set(c){ asph.color.copy(lin(c.asph || '#ffffff')).multiplyScalar(c.night ? 1 : 1.45); asph.roughness = c.night ? .55 : 1; asph.normalScale.setScalar(c.night ? .6 : 1); walkM.color.copy(lin(c.side)); }};
+    set(c){ asph.color.copy(lin(c.night ? '#6a6478' : '#b4aea6')); asph.roughness = c.night ? .5 : .9; walkM.color.copy(lin(c.side)).lerp(new T.Color(1, 1, 1), .25); }};
 }
 function sea(){
   const m = new T.MeshStandardMaterial({color:lin('#0d5f7e'), roughness:.06, metalness:.2});
@@ -682,14 +647,16 @@ function merge(list){
 
 /* ================= Props from real 3D scans (glTF) ================= */
 const DECO = [['fire_hydrant', .8], ['metal_trash_can', 1], ['modular_street_seating', .87], ['potted_plant_01', 1.35]];
-function deco(i){ const d = DECO[i % DECO.length]; return prop(d[0], d[1]) || new T.Group(); }
-const MODELS = {};
-function loadModels(names, progress){
-  const ld = new window.RPLIB.GLTFLoader(); let done = 0;
-  return Promise.all(names.map(n => new Promise(res => ld.load(PH + 'models/' + n + '.gltf.json', g => {
-    g.scene.traverse(o => { if (o.isMesh){ o.castShadow = true; o.receiveShadow = true; if (o.material && o.material.map) o.material.map.anisotropy = 4; } });
-    MODELS[n] = g.scene; done++; progress && progress(done / names.length); res(); }, undefined, () => { done++; progress && progress(done / names.length); res(); }))));
+function deco(i){
+  const g = new T.Group();
+  if (i % 3 === 2){ const b = mat('#2b2a33', {r:.4, m:.6}); cyl(g, .11, .13, .9, 10, b, 0, .45, 0); add(g, new T.SphereGeometry(.12, 10, 6), b, 0, .92, 0); return g; }
+  const pot = mat(i % 2 ? '#c9643a' : '#e8dcc8', {r:.8}); box(g, 1.1, .55, .55, pot, 0, .275, 0); box(g, 1.04, .06, .5, mat('#5a3d2a'), 0, .56, 0);
+  const fl = [mat('#e8434f'), mat('#ffd23c'), mat('#f07ab0'), mat('#ffffff')], lf = leafM('#4f9a3a');
+  for (let k = 0; k < 9; k++){ const x = -.42 + k * .105; add(g, new T.SphereGeometry(.12, 7, 5), lf, x, .66, (k % 2 - .5) * .14); add(g, new T.SphereGeometry(.07, 6, 4), fl[(k + i) % 4], x + .03, .78, (k % 2 - .5) * .14); }
+  return g;
 }
+const MODELS = {};
+function loadModels(names, progress){ progress && progress(1); return Promise.resolve(); }
 // a copy of a scanned model, scaled to `height` metres (shares geometry and materials with every other copy)
 function prop(name, height){
   const src = MODELS[name]; if (!src) return null;
@@ -697,5 +664,5 @@ function prop(name, height){
   const g = new T.Group(); o.scale.setScalar(s); o.position.y = -bb.min.y * s; g.add(o); return g;
 }
 
-return {lin, mat, CITIES, ORDER, SKINS, SKYINFO, TEXF, SKYF, sky, sunDir, landmark, building, styleBuilding, barrier, sign, car, bus, coin, power, gate, lamp, palm, tree, suitcase, road, sea, surface, skies, facades, loadModels, prop, deco, MODELS, canvasTex};
+return {lin, mat, CITIES, ORDER, SKINS, SKYINFO, sky, sunDir, landmark, building, styleBuilding, barrier, sign, car, bus, coin, power, gate, lamp, palm, tree, suitcase, road, sea, surface, skies, facades, loadModels, prop, deco, MODELS, canvasTex};
 })();

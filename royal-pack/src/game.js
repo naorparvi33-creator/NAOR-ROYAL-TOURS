@@ -129,6 +129,10 @@ sun.target.position.set(0, 0, -22); scene.add(sun, sun.target);
 // at night a soft warm light travels with the suitcase, like a street lamp following it
 const fill = new T.PointLight(0xffd7a0, 0, 16, 2); fill.position.set(0, 3.4, 2.6); scene.add(fill);
 const SKY = W.skies(R, scene);
+// soft light from the whole sky (blue from above, warm bounce from the street), so shade is coloured, never grey
+const hemi = new T.HemisphereLight(0x9bd4ff, 0xe8b98a, 1); scene.add(hemi);
+// the city's famous landmark, huge, standing at the end of the street like a poster
+const hero = new T.Group(); hero.position.set(0, 0, -330); scene.add(hero); const heroes = {};
 
 const road = W.road();
 scene.add(road.mesh);
@@ -144,7 +148,7 @@ composer.addPass(new PP.RenderPass(scene, cam));
 const ao = new LIB.N8AOPostPass(scene, cam, 4, 4);
 ao.configuration.aoRadius = 2.2; ao.configuration.distanceFalloff = 1; ao.configuration.intensity = 2.4; ao.configuration.halfRes = true;
 ao.configuration.aoSamples = 8; ao.configuration.denoiseSamples = 4; ao.configuration.denoiseRadius = 6; ao.configuration.gammaCorrection = false;
-composer.addPass(ao);
+composer.addPass(ao); ao.enabled = false;
 const bloom = new PP.BloomEffect({mipmapBlur:true, luminanceThreshold:.85, luminanceSmoothing:.2, intensity:.55, radius:.7, levels:6});
 const grade = new PP.HueSaturationEffect({saturation:.12});
 const bc = new PP.BrightnessContrastEffect({contrast:.06});
@@ -154,7 +158,7 @@ composer.addPass(new PP.EffectPass(cam, bloom, tone, grade, bc, vig));
 composer.addPass(new PP.EffectPass(cam, new PP.SMAAEffect({preset:PP.SMAAPreset.MEDIUM})));
 function setQuality(q){
   if (q === quality) return; quality = q;
-  ao.enabled = q >= 2;
+  ao.enabled = false;
   if (q < 2) sun.shadow.mapSize.set(1024, 1024), sun.shadow.map && (sun.shadow.map.dispose(), sun.shadow.map = null);
   // with no effects the renderer does the film tone itself
   if (q < 1){ R.toneMapping = T.ACESFilmicToneMapping; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }); }
@@ -211,7 +215,7 @@ function applyCity(code){
   scene.fog.color.copy(W.lin(info ? info.horizon : c.sky[1])); R.setClearColor(scene.fog.color);
   scene.fog.near = c.night ? 50 : 80; scene.fog.far = c.night ? 230 : 300;
   // light from behind the player's shoulder, so the obstacles ahead are lit (the sun in the sky stays ahead)
-  const el = Math.min(36, Math.max(info && info.sunEl != null ? info.sunEl : c.sun[0], 26)) * Math.PI / 180, az = c.sun[1] * Math.PI / 180;
+  const el = Math.min(46, Math.max(info && info.sunEl != null ? info.sunEl : c.sun[0], 34)) * Math.PI / 180, az = c.sun[1] * Math.PI / 180;
   // mostly from the side, so the buildings throw long shadows across the street
   const sg = az < 0 ? -1 : 1;
   // at sunset and dusk the low sun comes down the street from behind instead, so the road glows gold
@@ -219,6 +223,17 @@ function applyCity(code){
   sun.position.set(sg * Math.cos(el) * 80 * side, Math.sin(el) * 80, Math.cos(el) * back).add(sun.target.position);
   sun.color.copy(W.lin(info && info.sunColor ? info.sunColor : c.sun[2])); sun.intensity = c.night ? .6 : (info && info.sunI ? info.sunI : c.sun[3]);
   fill.intensity = c.night ? 9 : 0;
+  const top = W.lin(c.sky[0]), hor = W.lin(c.sky[1]);
+  hemi.color.setRGB(1, 1, 1).lerp(top, c.night ? .45 : .22); hemi.groundColor.copy(W.lin(c.ground)).lerp(new T.Color(1, .92, .8), .4); hemi.intensity = c.night ? 1.2 : 1.15;
+  Object.values(heroes).forEach(h => { h.visible = false; });
+  if (!heroes[code]){
+    const g = W.landmark(code), bb = new T.Box3().setFromObject(g), hgt = bb.max.y - bb.min.y, wid = Math.max(bb.max.x - bb.min.x, 1);
+    const k = Math.min(120 / hgt, 210 / wid);
+    g.traverse(o => { if (o.isMesh){ o.castShadow = false; const ms = [].concat(o.material).map(m => { const n = m.clone(); n.fog = false; if (n.color) n.color.lerp(hor, .22); return n; }); o.material = Array.isArray(o.material) ? ms : ms[0]; } });
+    g.scale.setScalar(k); g.position.y = -bb.min.y * k - 2; if (g.userData.dim && g.userData.dim.rot) g.rotation.y = 0;
+    hero.add(g); heroes[code] = g;
+  }
+  heroes[code].visible = true;
   road.set(c); groundM.color.copy(W.lin(c.ground));
   sea.visible = sand.visible = !!c.sea; if (c.sea){ sea.position.set(c.sea * 174, .02, -380); sand.position.set(c.sea * 10.6, .005, -380); }
   // buildings, lamps and palms: clear and lay out the new street up to the horizon
@@ -469,7 +484,7 @@ function step(dt){
 /* place everything in the world relative to the suitcase (which stays at z = 0) */
 function render(rdt){ rdt = rdt || .016;
   const z = s => -(s - travel);
-  road.scroll(travel); SKY.tick(clock); street.position.z = travel;
+  road.scroll(travel); SKY.tick(clock); SKY.follow(cam.position); street.position.z = travel;
   for (const o of objs){ if (o.dead) continue; const x = o.mag ? o.mx : LX[o.lane];
     o.o.position.set(x, o.y, z(o.s));
     if (o.kind === 'coin') o.o.rotation.y = clock * 4 + o.s; else if (POW[o.kind]) o.o.position.y = o.y + Math.sin(clock * 3 + o.s) * .15; }
