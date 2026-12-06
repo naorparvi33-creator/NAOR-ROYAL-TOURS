@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; form-action 'self'; base-uri 'self'; object-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' blob:; worker-src 'self'; manifest-src 'self'; form-action 'self'; base-uri 'self'; object-src 'none'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#100d0a">
 <title>ROYAL PACK · NAOR ROYAL TOURS</title>
@@ -19,6 +19,12 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://royal-pack.vercel.app/">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="img/icons/apple-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ROYAL PACK">
 <link rel="preload" href="assets/fonts/frankruhllibre-500-hebrew.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/heebo-300-hebrew.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/fonts.css">
@@ -101,9 +107,29 @@
         <h2>משימות היום <small id="rp-streak"></small></h2>
         <ul id="rp-missions"></ul>
       </div>
+      <div class="offline" id="rp-offline" hidden>
+        <p id="rp-off-msg"><span class="dot"></span><span id="rp-off-txt">מוריד את המשחק לטלפון…</span></p>
+        <button type="button" class="ghost small" id="rp-install" hidden>להתקין את המשחק</button>
+        <button type="button" class="ghost small" id="rp-ios" hidden>לשחק בטיסה? כך שומרים אותו</button>
+      </div>
       <a class="home" href="https://naor-royal-tours.vercel.app/" target="_blank" rel="noopener">לאתר של NAOR ROYAL TOURS</a>
     </div>
   </section>
+
+  <!-- iPhone: how to keep the game for the flight -->
+  <div id="rp-iosg" class="rp-sheet" hidden role="dialog" aria-modal="true" aria-labelledby="rp-iosg-h">
+    <div class="sheet">
+      <button type="button" class="rp-x" data-act="close" aria-label="סגירה">×</button>
+      <h2 id="rp-iosg-h">משחקים גם בטיסה</h2>
+      <ol class="ios-steps">
+        <li>לוחצים על כפתור השיתוף <svg aria-hidden="true"><use href="#i-share"/></svg> בתחתית ספארי</li>
+        <li>בוחרים <b>"הוספה למסך הבית"</b></li>
+        <li>פותחים את ROYAL PACK פעם אחת מהאייקון, כשיש אינטרנט</li>
+      </ol>
+      <p class="ios-note">מעכשיו המשחק שמור בטלפון ועובד גם במצב טיסה, בלי אינטרנט.</p>
+      <button type="button" class="cta" data-act="close">הבנתי</button>
+    </div>
+  </div>
 
   <!-- after a run -->
   <section id="rp-over" class="screen over" hidden aria-live="polite">
@@ -169,9 +195,7 @@
   <p id="rp-nogl" class="nogl" hidden>הדפדפן הזה לא מציג גרפיקה בתלת־ממד. נסו לפתוח את הקישור בכרום או בספארי.</p>
 </main>
 
-<script src="assets/vendor/three.min.js"></script>
 <script src="assets/js/config.js"></script>
-<script src="assets/js/game-world.js"></script>
-<script src="assets/js/game.js"></script>
+<script src="assets/js/rp.js"></script>
 </body>
 </html>

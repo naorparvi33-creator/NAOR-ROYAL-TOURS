@@ -109,96 +109,87 @@ const buzz = ms => { try { if (navigator.vibrate && !save.muted) navigator.vibra
 /* ---------------- Scene ---------------- */
 const canvas = $('rp-canvas'), stage = $('rp-stage');
 let R;
-try { R = new T.WebGLRenderer({canvas, antialias:true, alpha:false, powerPreference:'high-performance'}); }
+try { R = new T.WebGLRenderer({canvas, antialias:false, stencil:false, alpha:false, powerPreference:'high-performance'}); }
 catch(e){ $('rp-nogl').hidden = false; return; }
-const GL2 = R.capabilities.isWebGL2, small = Math.min(screen.width, screen.height) < 500;
-// quality: 2 = bloom + shadows, 1 = shadows, 0 = plain. It drops by itself if the phone can't keep up (?hq keeps it high for testing).
+const LIB = window.RPLIB, PP = LIB.PP;
+const DPR = window.devicePixelRatio || 1;
+// quality: 2 = everything (ambient occlusion, glow, sharp shadows), 1 = no ambient occlusion, 0 = no effects.
+// It drops by itself when a phone can't keep up (?hq keeps it at the top, for testing).
 const HQ = /[?&]hq\b/.test(location.search);
 let quality = 2;
-R.setPixelRatio(Math.min(window.devicePixelRatio || 1, small ? 2 : 1.5)); R.outputEncoding = T.sRGBEncoding;
-R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1;
-R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.physicallyCorrectLights = false;
-const scene = new T.Scene(); scene.fog = new T.Fog(0xffffff, 60, 230);
-const cam = new T.PerspectiveCamera(60, 1, .1, 600);
-const hemi = new T.HemisphereLight(0xffffff, 0x8a6a4a, .55); scene.add(hemi);
+R.setPixelRatio(Math.min(DPR, 1.5)); R.outputColorSpace = T.SRGBColorSpace; R.toneMapping = T.NoToneMapping;
+R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap;
+const scene = new T.Scene(); scene.fog = new T.Fog(0xffffff, 70, 260);
+const cam = new T.PerspectiveCamera(60, 1, .1, 900);
 // the sun: the player always stands at z = 0, so the light and its shadow box never move
-// at night a soft light travels with the suitcase, like a street lamp following it
-const fill = new T.PointLight(0xffe0b0, 0, 14, 2); fill.position.set(0, 3.2, 2.5); scene.add(fill);
-const sun = new T.DirectionalLight(0xffffff, 2); sun.castShadow = true;
-sun.shadow.mapSize.set(small ? 1024 : 2048, small ? 1024 : 2048); sun.shadow.bias = -.0004; sun.shadow.normalBias = .03;
-const sc = sun.shadow.camera; sc.left = -34; sc.right = 34; sc.top = 34; sc.bottom = -34; sc.near = 1; sc.far = 220;
-sun.target.position.set(0, 0, -24); scene.add(sun, sun.target);
-const skyMesh = W.sky(); scene.add(skyMesh);
-const pmrem = new T.PMREMGenerator(R), envScene = new T.Scene(), envSky = W.sky(); envScene.add(envSky);
-const envCache = {};
+const sun = new T.DirectionalLight(0xffffff, 3); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0003; sun.shadow.normalBias = .025;
+const sc = sun.shadow.camera; sc.left = -30; sc.right = 30; sc.top = 36; sc.bottom = -36; sc.near = 1; sc.far = 260;
+sun.target.position.set(0, 0, -22); scene.add(sun, sun.target);
+// at night a soft warm light travels with the suitcase, like a street lamp following it
+const fill = new T.PointLight(0xffd7a0, 0, 16, 2); fill.position.set(0, 3.4, 2.6); scene.add(fill);
+const SKY = W.skies(R, scene);
 
 const road = W.road();
-const roadM = new T.MeshStandardMaterial({map:road.tex, roughnessMap:road.rough, roughness:1, metalness:0});
-const roadMesh = new T.Mesh(new T.PlaneGeometry(7.4, 460), roadM);
-roadMesh.rotation.x = -Math.PI / 2; roadMesh.position.set(0, .01, -220); roadMesh.receiveShadow = true; scene.add(roadMesh);
-const paveTex = W.paving();
-const walkM = new T.MeshStandardMaterial({color:0xcccccc, map:paveTex, roughness:.85});
-const curbM = new T.MeshStandardMaterial({color:0xbdb8b0, roughness:.7});
-[-1, 1].forEach(s => { const m = new T.Mesh(new T.PlaneGeometry(2.2, 460), walkM); m.rotation.x = -Math.PI / 2; m.position.set(s * 4.8, .18, -220); m.receiveShadow = true; scene.add(m);
-  const k = new T.Mesh(new T.BoxGeometry(.22, .2, 460), curbM); k.position.set(s * 3.8, .1, -220); k.receiveShadow = true; scene.add(k); });
+scene.add(road.mesh);
 const groundM = new T.MeshStandardMaterial({color:0xcccccc, roughness:.95});
-const ground = new T.Mesh(new T.PlaneGeometry(600, 640), groundM); ground.rotation.x = -Math.PI / 2; ground.position.set(0, -.02, -260); ground.receiveShadow = true; scene.add(ground);
-const seaM = new T.MeshStandardMaterial({color:W.lin('#0f6f93'), roughness:.08, metalness:.1});
-const sea = new T.Mesh(new T.PlaneGeometry(260, 640), seaM); sea.rotation.x = -Math.PI / 2; scene.add(sea);
-const sandM = new T.MeshStandardMaterial({color:W.lin('#e6d2a6'), roughness:1});
-const sand = new T.Mesh(new T.PlaneGeometry(9, 640), sandM); sand.rotation.x = -Math.PI / 2; sand.receiveShadow = true; scene.add(sand);
+const ground = new T.Mesh(new T.PlaneGeometry(700, 900), groundM); ground.rotation.x = -Math.PI / 2; ground.position.set(0, -.03, -380); ground.receiveShadow = true; scene.add(ground);
+const sea = W.sea(); scene.add(sea);
+const sandM = W.surface('sand', 9, 6);
+const sand = new T.Mesh(new T.PlaneGeometry(9, 900), sandM); sand.rotation.x = -Math.PI / 2; sand.receiveShadow = true; scene.add(sand);
 
-/* glow (bloom): the scene is drawn into a buffer, its brightest parts are blurred and added back on top */
-const FX = (() => {
-  const quadCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), quadScene = new T.Scene();
-  const quad = new T.Mesh(new T.PlaneGeometry(2, 2)); quad.frustumCulled = false; quadScene.add(quad);
-  const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
-  const type = GL2 ? T.HalfFloatType : T.UnsignedByteType;
-  const rt = (w, h) => new T.WebGLRenderTarget(w, h, {type, minFilter:T.LinearFilter, magFilter:T.LinearFilter, depthBuffer:false});
-  const main = GL2 ? new T.WebGLMultisampleRenderTarget(4, 4, {type}) : new T.WebGLRenderTarget(4, 4, {type});
-  if (GL2) main.samples = 4;
-  const A = rt(4, 4), B = rt(4, 4), C = rt(4, 4), D = rt(4, 4);
-  const sm = (fs, u) => new T.ShaderMaterial({uniforms:u, vertexShader:VS, fragmentShader:fs, depthTest:false, depthWrite:false, toneMapped:false});
-  const bright = sm(`uniform sampler2D t; uniform float th; varying vec2 vUv; void main(){ vec3 c = texture2D(t, vUv).rgb; float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(th, th + .25, l), 1.0); }`, {t:{value:null}, th:{value:.72}});
-  const blur = sm(`uniform sampler2D t; uniform vec2 d; varying vec2 vUv; void main(){ vec3 c = texture2D(t, vUv).rgb * .227;
-    c += (texture2D(t, vUv + d * 1.385).rgb + texture2D(t, vUv - d * 1.385).rgb) * .316; c += (texture2D(t, vUv + d * 3.231).rgb + texture2D(t, vUv - d * 3.231).rgb) * .07; gl_FragColor = vec4(c, 1.0); }`, {t:{value:null}, d:{value:new T.Vector2()}});
-  const comp = sm(`uniform sampler2D t; uniform sampler2D a; uniform sampler2D b; uniform float k; varying vec2 vUv;
-    vec3 srgb(vec3 c){ c = clamp(c, 0.0, 1.0); return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - .055, step(.0031308, c)); }
-    void main(){ vec3 c = texture2D(t, vUv).rgb + (texture2D(a, vUv).rgb * .8 + texture2D(b, vUv).rgb * 1.1) * k;
-      vec2 q = vUv - .5; c *= 1.0 - dot(q, q) * .45; gl_FragColor = vec4(srgb(c), 1.0); }`, {t:{value:null}, a:{value:null}, b:{value:null}, k:{value:.9}});
-  function pass(m, target){ quad.material = m; R.setRenderTarget(target); R.render(quadScene, quadCam); }
-  return {
-    size(w, h){ const pr = R.getPixelRatio(); main.setSize(w * pr, h * pr); const hw = Math.max(1, w * pr / 2 | 0), hh = Math.max(1, h * pr / 2 | 0);
-      A.setSize(hw, hh); B.setSize(hw, hh); C.setSize(hw / 2 | 0 || 1, hh / 2 | 0 || 1); D.setSize(hw / 2 | 0 || 1, hh / 2 | 0 || 1); },
-    render(night){
-      R.setRenderTarget(main); R.render(scene, cam);
-      bright.uniforms.t.value = main.texture; bright.uniforms.th.value = night ? .55 : .78; pass(bright, A);
-      const blurPass = (src, dst, dx, dy) => { blur.uniforms.t.value = src.texture; blur.uniforms.d.value.set(dx / src.width, dy / src.height); pass(blur, dst); };
-      blurPass(A, B, 1, 0); blurPass(B, A, 0, 1);
-      blurPass(A, C, 1.6, 0); blurPass(C, D, 0, 1.6); blurPass(D, C, 2.4, 0); blurPass(C, D, 0, 2.4);
-      comp.uniforms.t.value = main.texture; comp.uniforms.a.value = A.texture; comp.uniforms.b.value = D.texture; comp.uniforms.k.value = night ? 1.15 : .6;
-      pass(comp, null);
-    }
-  };
-})();
+/* finishing: ambient occlusion in the corners, glow on lights, film tone, a soft vignette and smooth edges */
+const composer = new PP.EffectComposer(R, {frameBufferType:T.HalfFloatType, multisampling:0});
+composer.addPass(new PP.RenderPass(scene, cam));
+const ao = new LIB.N8AOPostPass(scene, cam, 4, 4);
+ao.configuration.aoRadius = 2.2; ao.configuration.distanceFalloff = 1; ao.configuration.intensity = 2.4; ao.configuration.halfRes = true;
+ao.configuration.aoSamples = 8; ao.configuration.denoiseSamples = 4; ao.configuration.denoiseRadius = 6; ao.configuration.gammaCorrection = false;
+composer.addPass(ao);
+const bloom = new PP.BloomEffect({mipmapBlur:true, luminanceThreshold:.85, luminanceSmoothing:.2, intensity:.55, radius:.7, levels:6});
+const grade = new PP.HueSaturationEffect({saturation:.12});
+const bc = new PP.BrightnessContrastEffect({contrast:.06});
+const tone = new PP.ToneMappingEffect({mode:PP.ToneMappingMode.ACES_FILMIC});
+const vig = new PP.VignetteEffect({offset:.32, darkness:.42});
+composer.addPass(new PP.EffectPass(cam, bloom, tone, grade, bc, vig));
+composer.addPass(new PP.EffectPass(cam, new PP.SMAAEffect({preset:PP.SMAAPreset.MEDIUM})));
 function setQuality(q){
   if (q === quality) return; quality = q;
-  R.setPixelRatio(Math.min(window.devicePixelRatio || 1, q < 1 ? 1.25 : 1.5)); if (q < 1) sun.castShadow = false; resize();
+  ao.enabled = q >= 2;
+  if (q < 2) sun.shadow.mapSize.set(1024, 1024), sun.shadow.map && (sun.shadow.map.dispose(), sun.shadow.map = null);
+  // with no effects the renderer does the film tone itself
+  if (q < 1){ R.toneMapping = T.ACESFilmicToneMapping; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }); }
+  R.setPixelRatio(Math.min(DPR, q < 1 ? 1 : 1.25)); resize();
 }
 
+// the street (buildings, lamps, trees, landmarks) is one group that slides past the suitcase
+const street = new T.Group(); scene.add(street);
+const FAC = W.facades(street, 60);
 const player = W.suitcase(); scene.add(player); scene.add(player.userData.shadow);
 player.userData.skin(save.skin);
 
+/* speed you can feel: streaks rushing past the lens, dust from the wheels, a wider lens when fast */
+scene.add(cam);
+const streaks = [], streakM = new T.MeshBasicMaterial({color:0xfff4e0, transparent:true, opacity:0, depthWrite:false, blending:T.AdditiveBlending, fog:false});
+const streakGeo = new T.PlaneGeometry(.025, 2.6); streakGeo.rotateX(-Math.PI / 2);
+for (let i = 0; i < 34; i++){ const m = new T.Mesh(streakGeo, streakM); const a = Math.random() * Math.PI * 2, r = 1.6 + Math.random() * 2.6;
+  m.position.set(Math.cos(a) * r * 1.3, Math.sin(a) * r, -Math.random() * 30); m.rotation.z = 0; m.frustumCulled = false; m.renderOrder = 5; cam.add(m); streaks.push(m); }
+const dustTex = W.canvasTex(64, 64, (c) => { const g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); });
+const dust = []; for (let i = 0; i < 26; i++){ const sp = new T.Sprite(new T.SpriteMaterial({map:dustTex, color:0xd9cdb8, transparent:true, opacity:0, depthWrite:false})); sp.visible = false; scene.add(sp); dust.push({sp, t:9}); }
+let baseFov = 60, dustK = 0, slowT = 0, fovKick = 0, squash = 0;
+function puff(x, y, z, n, col){ for (let i = 0; i < n; i++){ const d = dust[dustK++ % dust.length]; d.t = 0; d.life = .45 + Math.random() * .4; d.sp.visible = true; d.sp.material.color.set(col || 0xd9cdb8);
+  d.sp.position.set(x + (Math.random() - .5) * .5, y + .1, z + .2); d.vx = (Math.random() - .5) * 1.5; d.vy = .6 + Math.random() * 1.2; d.vz = 2 + Math.random() * 3; } }
+
 /* pools: every object is built once and reused, so the game never stutters while it runs */
-function pool(make, n, recv){ const a = []; for (let i = 0; i < n; i++){ const o = make(); o.visible = false; if (recv) o.traverse(m => { if (m.isMesh) m.receiveShadow = true; }); scene.add(o); a.push(o); } return a; }
-let P = null, buildings = [], lamps = [], palms = [], trees = [], gateObj, landmarks = {};
+function pool(make, n, recv, parent){ const a = []; for (let i = 0; i < n; i++){ const o = make(); o.visible = false; if (recv) o.traverse(m => { if (m.isMesh) m.receiveShadow = true; }); (parent || scene).add(o); a.push(o); } return a; }
+let P = null, decos = [], decoS = 0, buildings = [], lamps = [], palms = [], trees = [], gateObj, landmarks = {};
 function buildPools(){
   P = {barrier:pool(W.barrier, 16), sign:pool(W.sign, 12), car:pool(W.car, 16, 1), bus:pool(W.bus, 6, 1), coin:pool(W.coin, 160),
     magnet:pool(() => W.power('magnet'), 2), shield:pool(() => W.power('shield'), 2), jet:pool(() => W.power('jet'), 2)};
-  buildings = pool(W.building, 44, 1).map(o => ({o, s:-1e9, side:1, free:true}));
-  lamps = pool(W.lamp, 20).map(o => ({o, s:-1e9, free:true}));
-  palms = pool(() => W.palm(1), 18).map(o => ({o, s:-1e9, free:true}));
-  trees = pool(W.tree, 18).map(o => ({o, s:-1e9, free:true}));
+  buildings = pool(W.building, 60, 1, street).map(o => ({o, s:-1e9, side:1, free:true}));
+  lamps = pool(W.lamp, 20, 0, street).map(o => ({o, s:-1e9, free:true}));
+  palms = pool(() => W.palm(1), 18, 0, street).map(o => ({o, s:-1e9, free:true}));
+  trees = pool(W.tree, 18, 0, street).map(o => ({o, s:-1e9, free:true}));
+  let dk = 0; decos = pool(() => W.deco(dk++), 24, 0, street).map((o, i) => ({o, s:-1e9, free:true, k:i % 4}));
   gateObj = W.gate(); gateObj.visible = false; scene.add(gateObj);
 }
 const take = kind => P[kind].find(o => !o.visible);
@@ -214,29 +205,32 @@ let rnd = Math.random;
 function applyCity(code){
   const c = W.CITIES[code]; city = code;
   stage.dataset.night = c.night ? '1' : '';
-  // sky, sun, fog and the reflections all come from the same city light
-  skyMesh.userData.set(c); envSky.userData.set(c);
-  if (!envCache[code]){ envSky.material.toneMapped = false; envSky.material.needsUpdate = true; envCache[code] = pmrem.fromScene(envScene, .04, .1, 1000).texture; }
-  scene.environment = envCache[code];
-  scene.fog.color.copy(W.lin(c.sky[1])); R.setClearColor(scene.fog.color);
-  const d = W.sunDir(c);
-  // light from behind the player's shoulder, so the obstacles ahead are lit (the sun disc itself stays in the sky ahead)
-  sun.position.set(d.x * 80, Math.max(d.y, .38) * 80, Math.abs(d.z) * 55 + 18).add(sun.target.position);
-  sun.color.copy(W.lin(c.sun[2])); sun.intensity = c.night ? .35 : c.sun[3] * .85;
-  hemi.intensity = c.night ? .5 : .45; hemi.color.copy(W.lin(c.night ? '#6d76b8' : c.sky[0])); hemi.groundColor.copy(W.lin(c.ground));
-  R.toneMappingExposure = c.night ? 1.25 : 1; fill.intensity = c.night ? 1.6 : 0;
-  road.paint(c.road); walkM.color.copy(W.lin(c.side)); groundM.color.copy(W.lin(c.ground));
-  roadM.roughness = c.night ? .55 : 1; roadM.envMapIntensity = c.night ? 1.6 : 1;
-  sea.visible = sand.visible = !!c.sea; if (c.sea){ sea.position.set(c.sea * 109, -.01, -210); sand.position.set(c.sea * 8.3, .005, -210); }
+  // sky, sun, fog and the reflections all come from the same photographed sky
+  SKY.set(c); SKY.keep([c.mood, nextCity ? W.CITIES[nextCity].mood : c.mood]);
+  const info = W.SKYINFO[c.mood];
+  scene.fog.color.copy(W.lin(info ? info.horizon : c.sky[1])); R.setClearColor(scene.fog.color);
+  scene.fog.near = c.night ? 50 : 80; scene.fog.far = c.night ? 230 : 300;
+  // light from behind the player's shoulder, so the obstacles ahead are lit (the sun in the sky stays ahead)
+  const el = Math.min(52, Math.max(info && info.sunEl != null ? info.sunEl : c.sun[0], 24)) * Math.PI / 180, az = c.sun[1] * Math.PI / 180;
+  // mostly from the side, so the buildings throw long shadows across the street
+  const sg = az < 0 ? -1 : 1;
+  // at sunset and dusk the low sun comes down the street from behind instead, so the road glows gold
+  const side = c.mood === 'sunset' || c.mood === 'dusk' ? .4 : 1, back = c.mood === 'sunset' || c.mood === 'dusk' ? 75 : 38;
+  sun.position.set(sg * Math.cos(el) * 80 * side, Math.sin(el) * 80, Math.cos(el) * back).add(sun.target.position);
+  sun.color.copy(W.lin(info && info.sunColor ? info.sunColor : c.sun[2])); sun.intensity = c.night ? .6 : (info && info.sunI ? info.sunI : c.sun[3]);
+  fill.intensity = c.night ? 9 : 0;
+  road.set(c); groundM.color.copy(W.lin(c.ground));
+  sea.visible = sand.visible = !!c.sea; if (c.sea){ sea.position.set(c.sea * 174, .02, -380); sand.position.set(c.sea * 10.6, .005, -380); }
   // buildings, lamps and palms: clear and lay out the new street up to the horizon
-  buildings.forEach(b => { b.o.visible = false; b.free = true; }); lamps.forEach(l => { l.o.visible = false; l.free = true; }); palms.concat(trees).forEach(p => { p.o.visible = false; p.free = true; });
+  buildings.forEach((b, i) => { b.o.visible = false; b.free = true; FAC.clear(i); }); lamps.forEach(l => { l.o.visible = false; l.free = true; }); palms.concat(trees, decos).forEach(p => { p.o.visible = false; p.free = true; });
+  decoS = travel + 2;
   bS = [travel - 12, travel - 12]; lampS = travel - 10; palmS = travel - 6;
   Object.values(landmarks).forEach(l => { l.visible = false; });
-  if (!landmarks[code]){ landmarks[code] = W.landmark(code); scene.add(landmarks[code]); }
+  if (!landmarks[code]){ landmarks[code] = W.landmark(code); landmarks[code].traverse(o => { if (o.isMesh) o.receiveShadow = true; }); street.add(landmarks[code]); }
   const lm = landmarks[code], dim = lm.userData.dim, lside = c.sea ? (c.lm === 'lighthouse' || c.lm === 'windmill' ? c.sea : -c.sea) : 1;
   lm.visible = true; lm.scale.setScalar(1.25); lm.userData.s = travel + 120; lm.userData.side = lside;
   lm.userData.x = lside * (6.4 + dim.half * 1.25 + (c.sea === lside ? 3 : 1));
-  lm.rotation.y = dim.rot ? (lside > 0 ? -Math.PI / 2 : Math.PI / 2) : (lside > 0 ? -.35 : .35);
+  lm.rotation.y = dim.rot ? (lside > 0 ? -Math.PI / 2 : Math.PI / 2) : (lside > 0 ? -.35 : .35); lm.position.set(lm.userData.x, 0, -lm.userData.s);
   fillStreet();
 }
 
@@ -246,16 +240,23 @@ function fillStreet(){
     if (c.sea === side) return;
     while (bS[i] < travel + 260){ const b = buildings.find(x => x.free); if (!b) break;
       const lm = landmarks[city]; if (lm && lm.userData.side === side){ const h = lm.userData.dim.len * .625 + 5; if (bS[i] > lm.userData.s - h - 6 && bS[i] < lm.userData.s + h){ bS[i] = lm.userData.s + h; continue; } }
-      const w = W.styleBuilding(b.o, c, rnd), d = b.o.userData.depth;
-      b.free = false; b.o.visible = true; b.side = side; b.s = bS[i] + d / 2; b.x = side * (6.4 + w / 2 + rnd() * 1.5);
-      bS[i] += d + .6 + rnd() * 2.5; }
+      const w = W.styleBuilding(b.o, c, rnd), d = b.o.userData.depth, u = b.o.userData;
+      b.free = false; b.o.visible = true; b.side = side; b.s = bS[i] + d / 2; b.x = side * (6.2 + w / 2 + rnd() * .6);
+      b.o.position.set(b.x, 0, -b.s);
+      FAC.decorate(buildings.indexOf(b), {x:b.x, z:-b.s, w, d, h:u.h, side, style:u.style, city:c, rnd});
+      // the buildings stand wall to wall, like a real street, with a narrow alley now and then
+      bS[i] += d + (rnd() < .14 ? 2.5 + rnd() * 2 : .05); }
   });
   while (lampS < travel + 240){ const l = lamps.find(x => x.free); if (!l) break; const side = (Math.round(lampS / 26) % 2) ? 1 : -1;
-    l.free = false; l.o.visible = true; l.s = lampS; l.x = side * 4.6; l.o.rotation.y = side > 0 ? 0 : Math.PI;
+    l.free = false; l.o.visible = true; l.s = lampS; l.x = side * 4.45; l.o.rotation.y = side > 0 ? 0 : Math.PI; l.o.position.set(l.x, .17, -l.s);
     l.o.userData.bulb.material.emissiveIntensity = c.night ? 4 : 0; l.o.userData.pool.visible = !!c.night; lampS += 26; }
+  // street furniture: hydrants, bins, benches and planters along the pavement
+  while (decoS < travel + 200){ const k = Math.floor(rnd() * 4), d = decos.find(x => x.free && x.k === k) || decos.find(x => x.free); if (!d) break; const side = rnd() < .5 ? -1 : 1;
+    if (c.sea === side && (d.k === 0 || d.k === 1)){ decoS += 3; continue; }
+    d.free = false; d.o.visible = true; d.s = decoS; d.o.position.set(side * (d.k === 2 ? 5.75 : 5.6), .17, -d.s); d.o.rotation.y = d.k === 2 ? (side > 0 ? -Math.PI / 2 : Math.PI / 2) : rnd() * 6; decoS += 9 + rnd() * 14; }
   const flora = c.palms ? palms : c.trees ? trees : null;
   if (flora) while (palmS < travel + 240){ const p = flora.find(x => x.free); if (!p) break; const side = (Math.round(palmS / 17) % 2) ? -1 : 1;
-    p.free = false; p.o.visible = true; p.s = palmS; p.x = side * (c.sea === side ? 7 + rnd() * 3 : 5.4); p.o.rotation.y = rnd() * 6; palmS += 17; }
+    p.free = false; p.o.visible = true; p.s = palmS; p.x = side * (c.sea === side ? 7 + rnd() * 3 : 5.4); p.o.rotation.y = rnd() * 6; p.o.position.set(p.x, .17, -p.s); palmS += 17; }
 }
 
 function clearObjs(){ objs.forEach(o => { o.o.visible = false; }); objs.length = 0; }
@@ -416,7 +417,7 @@ function step(dt){
     else {
       vy -= 30 * dt; py += vy * dt;
       const g = state === 'play' ? groundAt() : 0;
-      if (py <= g){ if (air && vy < -4){ AU.play('land'); if (g > .5) mission('roofs', 1); } py = g; vy = 0; air = false; onRoof = g > .5; }
+      if (py <= g){ if (air && vy < -4){ AU.play('land'); if (g > .5) mission('roofs', 1); squash = Math.min(.28, -vy * .02); puff(px, g, 0, 6); } py = g; vy = 0; air = false; onRoof = g > .5; }
       else if (py > g + .05 && !air){ air = true; onRoof = false; }
     }
     slideT = Math.max(0, slideT - dt);
@@ -456,7 +457,7 @@ function step(dt){
         if (o.kind === 'barrier' && o.lane === lane && py > .5) mission('jumps', 1);
         if (o.kind === 'sign' && o.lane === lane) mission('slides', 1);
         if (Math.abs(o.lane - lane) === 1 && o.lane === laneFrom && clock - laneT < .45 && !POW[o.kind]){
-          score += 50 * mult; pop(`כמעט! +${50 * mult}`); AU.play('close'); mission('close', 1); }
+          score += 50 * mult; pop(`כמעט! +${50 * mult}`); AU.play('close'); mission('close', 1); if (!reduce){ slowT = .32; fovKick = 6; } }
       }
     }
     for (let i = objs.length - 1; i >= 0; i--){ const o = objs[i]; if (o.dead || o.s < travel - 12){ o.o.visible = false; objs.splice(i, 1); } }
@@ -466,18 +467,17 @@ function step(dt){
 }
 
 /* place everything in the world relative to the suitcase (which stays at z = 0) */
-function render(){
+function render(rdt){ rdt = rdt || .016;
   const z = s => -(s - travel);
-  road.tex.offset.y = travel / 14; paveTex.offset.y = travel / (460 / 110);
-  skyMesh.userData.u.uTime.value = clock;
+  road.scroll(travel); SKY.tick(clock); street.position.z = travel;
   for (const o of objs){ if (o.dead) continue; const x = o.mag ? o.mx : LX[o.lane];
     o.o.position.set(x, o.y, z(o.s));
     if (o.kind === 'coin') o.o.rotation.y = clock * 4 + o.s; else if (POW[o.kind]) o.o.position.y = o.y + Math.sin(clock * 3 + o.s) * .15; }
-  for (const b of buildings) if (!b.free){ if (b.s < travel - 20){ b.free = true; b.o.visible = false; continue; } b.o.position.set(b.x, 0, z(b.s)); }
-  for (const l of lamps) if (!l.free){ if (l.s < travel - 10){ l.free = true; l.o.visible = false; continue; } l.o.position.set(l.x, 0, z(l.s)); }
-  for (const p of palms.concat(trees)) if (!p.free){ if (p.s < travel - 10){ p.free = true; p.o.visible = false; continue; } p.o.position.set(p.x, 0, z(p.s)); }
+  buildings.forEach((b, i) => { if (!b.free && b.s < travel - 20){ b.free = true; b.o.visible = false; FAC.clear(i); } });
+  for (const l of lamps) if (!l.free && l.s < travel - 10){ l.free = true; l.o.visible = false; }
+  for (const p of palms.concat(trees, decos)) if (!p.free && p.s < travel - 10){ p.free = true; p.o.visible = false; }
   const lm = landmarks[city];
-  if (lm){ if (lm.userData.s < travel - 60) lm.userData.s += 300; lm.position.set(lm.userData.x, 0, z(lm.userData.s));
+  if (lm){ if (lm.userData.s < travel - 60){ lm.userData.s += 300; lm.position.z = -lm.userData.s; }
     if (lm.userData.spin) lm.userData.spin.rotation.z = clock * .8; }
   if (gateObj.visible) gateObj.position.set(0, 0, z(cityEnd));
   // suitcase
@@ -495,6 +495,20 @@ function render(){
   const portrait = cam.aspect < .9;
   cam.position.set(px * .55 + sh, (portrait ? 4.5 : 3.6) + py * .5 + sh, portrait ? 8.6 : 7);
   cam.lookAt(px * .5, 1.1 + py * .35, -10);
+  cam.rotation.z += (px - LX[lane]) * .035;
+  // a wider lens as the speed builds (and a punch on boosts and near misses)
+  const fast = state === 'play' ? Math.max(0, Math.min(1, (speed - 13.5) / 13)) : 0;
+  const fovT = baseFov + fast * 8 + fovKick + (jet > 0 ? 6 : 0);
+  if (Math.abs(cam.fov - fovT) > .05){ cam.fov += (fovT - cam.fov) * .12; cam.updateProjectionMatrix(); }
+  fovKick *= .9;
+  streakM.opacity = state === 'play' ? Math.min(.55, fast * .45 + (jet > 0 ? .35 : 0)) : 0;
+  const sv = speed * 2.2 * rdt;
+  for (const m of streaks){ m.position.z += sv; if (m.position.z > 2){ m.position.z = -26 - Math.random() * 6; const a = Math.random() * Math.PI * 2, r = 1.6 + Math.random() * 2.6; m.position.x = Math.cos(a) * r * 1.3; m.position.y = Math.sin(a) * r; } }
+  // wheel dust while rolling on the ground
+  if (state === 'play' && !air && !jet && Math.random() < speed * rdt * .5) puff(px, groundAt0(), 0, 1);
+  for (const d of dust){ if (d.t > d.life) { d.sp.visible = false; continue; } d.t += rdt; const k = d.t / d.life;
+    d.sp.position.x += d.vx * rdt; d.sp.position.y += d.vy * rdt; d.sp.position.z += d.vz * rdt; d.sp.material.opacity = (1 - k) * .35; d.sp.scale.setScalar(.25 + k * .9); }
+  squash *= .82; u.bag.scale.set(1 + squash * .45, 1 - squash, 1 + squash * .45);
 }
 function groundAt0(){ return state === 'play' && onRoof ? py : 0; }
 
@@ -566,7 +580,7 @@ document.querySelectorAll('.rp-sheet').forEach(s => s.addEventListener('click', 
 function muteIcon(){ document.querySelectorAll('[data-act="mute"]').forEach(b => { b.setAttribute('aria-pressed', save.muted ? 'true' : 'false'); b.querySelector('use').setAttribute('href', save.muted ? '#i-off' : '#i-on'); }); }
 
 /* ---------------- Size and loop ---------------- */
-function resize(){ const w = stage.clientWidth, h = stage.clientHeight; R.setSize(w, h, false); FX.size(w, h); cam.aspect = w / h; cam.fov = cam.aspect < .7 ? 72 : cam.aspect < 1.1 ? 64 : 56; cam.updateProjectionMatrix(); }
+function resize(){ const w = stage.clientWidth, h = stage.clientHeight; R.setSize(w, h, false); composer.setSize(w, h); cam.aspect = w / h; baseFov = cam.aspect < .7 ? 70 : cam.aspect < 1.1 ? 62 : 54; cam.fov = baseFov; cam.updateProjectionMatrix(); }
 new ResizeObserver(resize).observe(stage);
 let last = performance.now();
 // watch the frame time while playing; a slow phone gets lighter graphics instead of a choppy game
@@ -575,10 +589,11 @@ function perf(dt){ if (HQ || state !== 'play' || quality === 0) return; perfT +=
   if (perfT > 2.5){ const avg = perfSum / perfN; perfT = perfN = perfSum = 0; if (avg > .024) setQuality(quality - 1); } }
 function loop(now){
   const dt = Math.min(.05, (now - last) / 1000); last = now;
-  if (state !== 'pause' && state !== 'boot') step(state === 'trans' ? 0 : dt);
+  const sdt = slowT > 0 ? dt * .35 : dt; slowT = Math.max(0, slowT - dt);
+  if (state !== 'pause' && state !== 'boot') step(state === 'trans' ? 0 : sdt);
   if (state === 'trans'){ clock += dt; }
-  if (state !== 'boot'){ render(); if (state === 'play') hud();
-    if (quality === 2) FX.render(!!W.CITIES[city].night); else { R.setRenderTarget(null); R.render(scene, cam); }
+  if (state !== 'boot'){ render(dt); if (state === 'play') hud();
+    if (quality >= 1) composer.render(dt); else R.render(scene, cam);
     perf(dt); }
   requestAnimationFrame(loop);
 }
@@ -586,10 +601,18 @@ function boot(){
   buildPools(); reset(); resize(); muteIcon(); show('rp-menu');
   document.body.classList.add('ready');
   if (dailyMsg) setTimeout(() => toast(dailyMsg), 600);
-  R.compile(scene, cam);
+  // warm up: draw every pooled object once (hidden from view) so no shader or texture loads in the middle of a run
+  const hidden = []; scene.traverse(o => { if (!o.visible && o !== scene){ hidden.push(o); o.visible = true; } });
+  const warm = []; Object.values(P).forEach(list => list.forEach(o => { warm.push([o, o.position.clone()]); o.position.set(0, 1, -6); }));
+  R.compile(scene, cam); render(.016); composer.render(.016);
+  warm.forEach(([o, p]) => o.position.copy(p)); hidden.forEach(o => { o.visible = false; });
 }
 const fontsReady = document.fonts && document.fonts.ready ? Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))]) : Promise.resolve();
-fontsReady.then(() => { boot(); requestAnimationFrame(loop); });
+// the scanned street objects load first (a few MB, stored on the phone after the first visit)
+const loading = document.createElement('p'); loading.className = 'rp-loading'; loading.textContent = 'בונים את העולם…'; stage.appendChild(loading);
+const modelsReady = W.loadModels(['street_lamp_01', 'fire_hydrant', 'concrete_road_barrier', 'metal_trash_can', 'modular_street_seating', 'potted_plant_01', 'tree_small_02'],
+  k => { loading.textContent = 'בונים את העולם… ' + Math.round(k * 100) + '%'; });
+Promise.all([fontsReady, modelsReady]).then(() => { loading.remove(); boot(); requestAnimationFrame(loop); });
 // local testing only (never on the live site): skip to a city, to the gate, or play without crashing
-if (location.hostname === 'localhost') window.__rp = {city(c){ applyCity(c); }, gate(){ travel = cityEnd - 3; }, god(){ invuln = 1e9; }, state: () => ({state, city, travel, score, runCities, objs:objs.length}), look: () => ({lane, py, travel, o: objs.filter(o => !o.dead && o.s > travel - 2 && o.s < travel + 40).map(o => ({k:o.kind, l:o.lane, d:o.s - travel, len:o.len, v:o.v}))}), key(k){ document.dispatchEvent(new KeyboardEvent('keydown', {key:k})); }};
+if (location.hostname === 'localhost') window.__rp = {dbg: () => ({sun, scene, R, cam, composer}), q(n){ setQuality(n); }, city(c){ applyCity(c); }, gate(){ travel = cityEnd - 3; }, god(){ invuln = 1e9; }, state: () => ({state, city, travel, score, runCities, objs:objs.length}), look: () => ({lane, py, travel, o: objs.filter(o => !o.dead && o.s > travel - 2 && o.s < travel + 40).map(o => ({k:o.kind, l:o.lane, d:o.s - travel, len:o.len, v:o.v}))}), key(k){ document.dispatchEvent(new KeyboardEvent('keydown', {key:k})); }};
 })();

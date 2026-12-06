@@ -1,0 +1,30 @@
+Assets in this folder are from Poly Haven (https://polyhaven.com), licensed CC0 (public domain).
+Files were converted/re-encoded/optimized for web use (JPG re-encode, GLB + WebP, mesh simplification, leaf cards).
+
+HDRI skies (sky/)
+- sky/clear.hdr     <- kloofendal_43d_clear_puresky          Poly Haven, CC0  https://polyhaven.com/a/kloofendal_43d_clear_puresky
+- sky/cloudy.hdr    <- kloofendal_48d_partly_cloudy_puresky  Poly Haven, CC0  https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky
+- sky/sunset.hdr    <- qwantani_sunset_puresky               Poly Haven, CC0  https://polyhaven.com/a/qwantani_sunset_puresky
+- sky/dusk.hdr      <- qwantani_dusk_2_puresky               Poly Haven, CC0  https://polyhaven.com/a/qwantani_dusk_2_puresky
+- sky/overcast.hdr  <- overcast_soil_puresky                 Poly Haven, CC0  https://polyhaven.com/a/overcast_soil_puresky
+- sky/night.hdr     <- kloppenheim_02_puresky                Poly Haven, CC0  https://polyhaven.com/a/kloppenheim_02_puresky
+
+PBR textures (tex/)
+- tex/asphalt_*         <- clean_asphalt          Poly Haven, CC0  https://polyhaven.com/a/clean_asphalt
+- tex/sidewalk_*        <- concrete_pavement_02   Poly Haven, CC0  https://polyhaven.com/a/concrete_pavement_02
+- tex/cobblestone_*     <- cobblestone_floor_08   Poly Haven, CC0  https://polyhaven.com/a/cobblestone_floor_08
+- tex/plaster_white_*   <- painted_plaster_wall   Poly Haven, CC0  https://polyhaven.com/a/painted_plaster_wall
+- tex/brick_red_*       <- red_brick              Poly Haven, CC0  https://polyhaven.com/a/red_brick
+- tex/stone_limestone_* <- sandstone_blocks_08    Poly Haven, CC0  https://polyhaven.com/a/sandstone_blocks_08
+- tex/concrete_*        <- concrete_wall_008      Poly Haven, CC0  https://polyhaven.com/a/concrete_wall_008
+- tex/sand_*            <- dense_sand             Poly Haven, CC0  https://polyhaven.com/a/dense_sand
+
+Models (models/)
+- models/street_lamp_01.glb          Poly Haven, CC0  https://polyhaven.com/a/street_lamp_01
+- models/fire_hydrant.glb            Poly Haven, CC0  https://polyhaven.com/a/fire_hydrant
+- models/concrete_road_barrier.glb   Poly Haven, CC0  https://polyhaven.com/a/concrete_road_barrier
+- models/metal_trash_can.glb         Poly Haven, CC0  https://polyhaven.com/a/metal_trash_can
+- models/modular_street_seating.glb  Poly Haven, CC0  https://polyhaven.com/a/modular_street_seating
+- models/potted_plant_01.glb         Poly Haven, CC0  https://polyhaven.com/a/potted_plant_01
+- models/tree_small_02.glb           Poly Haven, CC0  https://polyhaven.com/a/tree_small_02
+- models/quiver_tree_01.glb          Poly Haven, CC0  https://polyhaven.com/a/quiver_tree_01

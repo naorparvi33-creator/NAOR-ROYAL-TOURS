@@ -4,7 +4,7 @@
    This file only builds things and hands them to game.js, which moves them. */
 window.RPW = (function(){
 const T = THREE;
-const lin = h => new T.Color(h).convertSRGBToLinear();
+const lin = h => new T.Color(h);
 const cache = {};
 // o: e = glow colour, ei = glow strength, r = roughness, m = metalness, side = both sides, op = opacity
 function mat(hex, o){
@@ -24,7 +24,7 @@ const box = (g, w, h, d, m, x, y, z) => add(g, new T.BoxGeometry(w, h, d), m, x,
 const cyl = (g, rt, rb, h, seg, m, x, y, z) => add(g, new T.CylinderGeometry(rt, rb, h, seg), m, x, y, z);
 const cone = (g, r, h, seg, m, x, y, z) => add(g, new T.ConeGeometry(r, h, seg), m, x, y, z);
 function canvas(w, h){ const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
-function canvasTex(w, h, draw){ const c = canvas(w, h); draw(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 4; return t; }
+function canvasTex(w, h, draw){ const c = canvas(w, h); draw(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; }
 let seed = 11; const rr = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 function grain(c, w, h, n, a){ for (let i = 0; i < n; i++){ c.fillStyle = `rgba(${rr() < .5 ? '0,0,0' : '255,255,255'},${rr() * a})`; c.fillRect(rr() * w, rr() * h, 1 + rr() * 2, 1 + rr() * 2); } }
 function roundedRect(w, h, r){ const s = new T.Shape(), x = -w / 2, y = -h / 2;
@@ -37,18 +37,18 @@ function shadowAll(g){ g.traverse(o => { if (o.isMesh) o.castShadow = true; }); 
    sky: top and horizon. sun: height and side in degrees, colour, strength. style: building facades.
    night: lights on. sea: the side that opens to the sea (-1 left, 1 right). clouds: 0 to 1. */
 const CITIES = {
-  TLV:{he:'תל אביב', en:'TEL AVIV', sky:['#3f8fd2','#f6dcc0'], sun:[28, -40, '#ffe2bf', 2.6], clouds:.35, ground:'#cdb894', road:'#4a4744', side:'#d9cdb8', style:['white', 'glass', 'white'], bld:['#f1ece3','#e8dfcf','#dfe4e6','#f6efe2'], hb:[8,24], win:'#ffd9a0', car:'#e9e9e6', palms:true, sea:-1, lm:'azrieli', stamp:'#1f6fb2'},
-  ATH:{he:'אתונה', en:'ATHENS', sky:['#2a84d0','#e2f0fb'], sun:[48, 30, '#fff4e2', 3], clouds:.15, ground:'#cdbb98', road:'#4f4b46', side:'#e6ddcc', style:['white'], bld:['#f7f4ee','#f1ebe0','#ebe3d3'], hb:[5,12], win:'#ffe3b0', car:'#f2f2f2', accent:'#1f5fa8', trees:true, lm:'parthenon', stamp:'#1f5fa8'},
-  RHO:{he:'רודוס', en:'RHODES', sky:['#1688c8','#d6f1ff'], sun:[42, -25, '#fff4e2', 3], clouds:.2, ground:'#ddc9a0', road:'#504c47', side:'#efe6d4', style:['white'], bld:['#f8f6f0','#efe6d2','#e6eef1'], hb:[4,9], win:'#ffe3b0', car:'#f4f4f4', accent:'#1d74b8', sea:1, palms:true, lm:'windmill', stamp:'#0f8fb4'},
-  FCO:{he:'רומא', en:'ROME', sky:['#cf7a4c','#ffd9a8'], sun:[12, 35, '#ffb877', 2.8], clouds:.45, ground:'#bf9a6c', road:'#4d443d', side:'#d9c19a', style:['stone'], bld:['#d9893f','#c96b3c','#e2ab64','#d39d68'], hb:[8,16], win:'#ffd18a', car:'#ece6da', roof:'#9c4a2a', trees:true, lm:'colosseum', stamp:'#a8432a'},
-  PRG:{he:'פראג', en:'PRAGUE', sky:['#4d3f6e','#f0b088'], sun:[8, -30, '#ffa66b', 2.4], clouds:.55, ground:'#9a8c79', road:'#403c38', side:'#c3b6a2', style:['stone'], bld:['#ecd0a8','#d98c6b','#e9e0c8','#c9a87e','#d7c38f'], hb:[9,15], win:'#ffcc80', car:'#d8d2c8', roof:'#a8462a', trees:true, lm:'tyn', stamp:'#7a3e8a'},
-  BUD:{he:'בודפשט', en:'BUDAPEST', sky:['#070d24','#2f2a58'], sun:[30, 40, '#9fb2ff', .45], clouds:.3, ground:'#25242b', road:'#1c1b20', side:'#38353e', style:['stone'], bld:['#6d6258','#7a6c5c','#5e5852'], hb:[9,16], win:'#ffc46a', night:true, car:'#d9d2c4', trees:true, lm:'parliament', stamp:'#c2862e'},
-  DXB:{he:'דובאי', en:'DUBAI', sky:['#d9934f','#fbe0b4'], sun:[18, 20, '#ffe6c4', 2.6], clouds:.1, ground:'#dcbb84', road:'#4c4641', side:'#e5d2ad', style:['glass', 'glass', 'white'], bld:['#7fa3bd','#a9c0cf','#d9ccb5','#5f8098'], hb:[18,44], win:'#fff0c8', car:'#f6f6f6', palms:true, lm:'burj', stamp:'#c48a2c'},
-  LHR:{he:'לונדון', en:'LONDON', sky:['#6f7e8e','#d0d6dc'], sun:[25, -30, '#e8ecf2', 1.6], clouds:.9, ground:'#66705f', road:'#36383c', side:'#9f9a90', style:['brick', 'stone', 'brick'], bld:['#8a4b3a','#b9a48a','#9a9a96','#77402f'], hb:[10,18], win:'#ffd9a0', car:'#151517', bus:true, trees:true, lm:'bigben', stamp:'#b3261e'},
-  BER:{he:'ברלין', en:'BERLIN', sky:['#4f86bf','#dfe8ef'], sun:[34, -35, '#fff1dc', 2.6], clouds:.5, ground:'#7f8a74', road:'#3d3f42', side:'#bebcb5', style:['stone', 'glass'], bld:['#d9d6cf','#b9b5ad','#e8e4dc','#a7a29a'], hb:[11,19], win:'#ffe0a8', car:'#eec32a', trees:true, lm:'brandenburg', stamp:'#3a3a3a'},
-  LCA:{he:'לרנקה', en:'LARNACA', sky:['#1f95d4','#e6f6ff'], sun:[50, 25, '#fff4e2', 3], clouds:.2, ground:'#e2cfa4', road:'#4f4a45', side:'#eadfc6', style:['white'], bld:['#f4ead8','#e8d7b8','#f8f2e8'], hb:[4,10], win:'#ffe3b0', car:'#ffffff', sea:-1, palms:true, lm:'lighthouse', stamp:'#2b8a6e'},
-  JFK:{he:'ניו יורק', en:'NEW YORK', sky:['#04081a','#251f48'], sun:[35, -40, '#9fb2ff', .4], clouds:.25, ground:'#1f1e24', road:'#17161b', side:'#33313a', style:['glass', 'stone', 'brick'], bld:['#4a5568','#5c5650','#6a5f55','#3c4454'], hb:[24,52], win:'#ffd890', night:true, car:'#f2b90f', taxi:true, lm:'empire', stamp:'#d4a017'},
-  BAK:{he:'באקו', en:'BAKU', sky:['#0d0619','#43193a'], sun:[30, 30, '#c0a0ff', .4], clouds:.2, ground:'#28212c', road:'#1b171f', side:'#372f3c', style:['stone', 'glass'], bld:['#5e5466','#6b6070','#4c4656'], hb:[9,19], win:'#ffb36b', night:true, car:'#e8e2da', palms:true, lm:'flames', stamp:'#d0562b'}
+  TLV:{he:'תל אביב', en:'TEL AVIV', mood:'clear', awn:['#1f6fb2','#e8c690','#2b8a6e','#d0562b'], balc:true, sky:['#3f8fd2','#f6dcc0'], sun:[28, -40, '#ffe2bf', 2.6], clouds:.35, ground:'#cdb894', road:'#4a4744', side:'#d9cdb8', style:['white', 'glass', 'white'], bld:['#f1ece3','#e8dfcf','#dfe4e6','#f6efe2'], hb:[8,24], win:'#ffd9a0', car:'#e9e9e6', palms:true, sea:-1, lm:'azrieli', stamp:'#1f6fb2'},
+  ATH:{he:'אתונה', en:'ATHENS', mood:'clear', awn:['#1f5fa8','#f4f1ea','#2b6e4a'], sky:['#2a84d0','#e2f0fb'], sun:[48, 30, '#fff4e2', 3], clouds:.15, ground:'#cdbb98', road:'#4f4b46', side:'#e6ddcc', style:['white'], bld:['#f7f4ee','#f1ebe0','#ebe3d3'], hb:[5,12], win:'#ffe3b0', car:'#f2f2f2', accent:'#1f5fa8', trees:true, lm:'parthenon', stamp:'#1f5fa8'},
+  RHO:{he:'רודוס', en:'RHODES', mood:'cloudy', awn:['#1d74b8','#f4f1ea'], sky:['#1688c8','#d6f1ff'], sun:[42, -25, '#fff4e2', 3], clouds:.2, ground:'#ddc9a0', road:'#504c47', side:'#efe6d4', style:['white'], bld:['#f8f6f0','#efe6d2','#e6eef1'], hb:[4,9], win:'#ffe3b0', car:'#f4f4f4', accent:'#1d74b8', sea:1, palms:true, lm:'windmill', stamp:'#0f8fb4'},
+  FCO:{he:'רומא', en:'ROME', mood:'sunset', awn:['#7a2a24','#2b4a2e','#c9a066'], sky:['#cf7a4c','#ffd9a8'], sun:[12, 35, '#ffb877', 2.8], clouds:.45, ground:'#bf9a6c', road:'#4d443d', side:'#d9c19a', style:['stone'], bld:['#d9893f','#c96b3c','#e2ab64','#d39d68'], hb:[8,16], win:'#ffd18a', car:'#ece6da', roof:'#9c4a2a', trees:true, lm:'colosseum', stamp:'#a8432a'},
+  PRG:{he:'פראג', en:'PRAGUE', mood:'dusk', awn:['#5a1f2a','#24402f','#b07a45'], sky:['#4d3f6e','#f0b088'], sun:[8, -30, '#ffa66b', 2.4], clouds:.55, ground:'#9a8c79', road:'#403c38', side:'#c3b6a2', style:['stone'], bld:['#ecd0a8','#d98c6b','#e9e0c8','#c9a87e','#d7c38f'], hb:[9,15], win:'#ffcc80', car:'#d8d2c8', roof:'#a8462a', trees:true, lm:'tyn', stamp:'#7a3e8a'},
+  BUD:{he:'בודפשט', en:'BUDAPEST', mood:'night', awn:['#3a2a1e','#5a1f2a','#24402f'], sky:['#070d24','#2f2a58'], sun:[30, 40, '#9fb2ff', .45], clouds:.3, ground:'#25242b', road:'#1c1b20', side:'#38353e', style:['stone'], bld:['#6d6258','#7a6c5c','#5e5852'], hb:[9,16], win:'#ffc46a', night:true, car:'#d9d2c4', trees:true, lm:'parliament', stamp:'#c2862e'},
+  DXB:{he:'דובאי', en:'DUBAI', mood:'sunset', awn:['#c48a2c','#f4f1ea','#3a2a1e'], sky:['#d9934f','#fbe0b4'], sun:[18, 20, '#ffe6c4', 2.6], clouds:.1, ground:'#dcbb84', road:'#4c4641', side:'#e5d2ad', style:['glass', 'glass', 'white'], bld:['#7fa3bd','#a9c0cf','#d9ccb5','#5f8098'], hb:[18,44], win:'#fff0c8', car:'#f6f6f6', palms:true, lm:'burj', stamp:'#c48a2c'},
+  LHR:{he:'לונדון', en:'LONDON', mood:'overcast', awn:['#1d3b2a','#7a2a24','#14213d'], sky:['#6f7e8e','#d0d6dc'], sun:[25, -30, '#e8ecf2', 1.6], clouds:.9, ground:'#66705f', road:'#36383c', side:'#9f9a90', style:['brick', 'stone', 'brick'], bld:['#8a4b3a','#b9a48a','#9a9a96','#77402f'], hb:[10,18], win:'#ffd9a0', car:'#151517', bus:true, trees:true, lm:'bigben', stamp:'#b3261e'},
+  BER:{he:'ברלין', en:'BERLIN', mood:'cloudy', awn:['#2a2a2a','#7a2a24','#c9a066'], sky:['#4f86bf','#dfe8ef'], sun:[34, -35, '#fff1dc', 2.6], clouds:.5, ground:'#7f8a74', road:'#3d3f42', side:'#bebcb5', style:['stone', 'glass'], bld:['#d9d6cf','#b9b5ad','#e8e4dc','#a7a29a'], hb:[11,19], win:'#ffe0a8', car:'#eec32a', trees:true, lm:'brandenburg', stamp:'#3a3a3a'},
+  LCA:{he:'לרנקה', en:'LARNACA', mood:'clear', awn:['#2b8a6e','#f4f1ea','#1f6fb2'], sky:['#1f95d4','#e6f6ff'], sun:[50, 25, '#fff4e2', 3], clouds:.2, ground:'#e2cfa4', road:'#4f4a45', side:'#eadfc6', style:['white'], bld:['#f4ead8','#e8d7b8','#f8f2e8'], hb:[4,10], win:'#ffe3b0', car:'#ffffff', sea:-1, palms:true, lm:'lighthouse', stamp:'#2b8a6e'},
+  JFK:{he:'ניו יורק', en:'NEW YORK', mood:'night', awn:['#14213d','#7a2a24','#2a2a2a'], sky:['#04081a','#251f48'], sun:[35, -40, '#9fb2ff', .4], clouds:.25, ground:'#1f1e24', road:'#17161b', side:'#33313a', style:['glass', 'stone', 'brick'], bld:['#4a5568','#5c5650','#6a5f55','#3c4454'], hb:[24,52], win:'#ffd890', night:true, car:'#f2b90f', taxi:true, lm:'empire', stamp:'#d4a017'},
+  BAK:{he:'באקו', en:'BAKU', mood:'night', awn:['#5a1f2a','#24402f','#3a2a1e'], sky:['#0d0619','#43193a'], sun:[30, 30, '#c0a0ff', .4], clouds:.2, ground:'#28212c', road:'#1b171f', side:'#372f3c', style:['stone', 'glass'], bld:['#5e5466','#6b6070','#4c4656'], hb:[9,19], win:'#ffb36b', night:true, car:'#e8e2da', palms:true, lm:'flames', stamp:'#d0562b'}
 };
 const ORDER = ['ATH','RHO','FCO','PRG','BUD','DXB','LHR','BER','LCA','JFK','BAK'];
 
@@ -74,7 +74,7 @@ void main(){
   if (uNight > 0.5){ vec2 g = floor(d.xz / (d.y + 0.35) * 260.0); float st = step(0.9965, hash(g)) * (0.6 + 0.4 * sin(uTime * 2.0 + hash(g + 3.1) * 40.0)); col += vec3(st) * smoothstep(0.05, 0.4, h) * 1.4; }
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
-  #include <encodings_fragment>
+  #include <colorspace_fragment>
 }`;
 function sky(){
   const u = {uTop:{value:new T.Color()}, uHor:{value:new T.Color()}, uSun:{value:new T.Vector3(0, 1, 0)}, uSunC:{value:new T.Color()}, uNight:{value:0}, uCloud:{value:.4}, uTime:{value:0}};
@@ -129,7 +129,7 @@ function facadeArt(style, color, accent){
       c.fillStyle = 'rgba(0,0,0,.18)'; for (let k = 0; k < 8; k++){ c.fillRect(x - 22, y + 4 + k * 8, 18, 2); c.fillRect(x + 54, y + 4 + k * 8, 18, 2); }
       win(x, y, 50, 64, '#ffffff', .5); c.fillStyle = 'rgba(0,0,0,.1)'; c.fillRect(x - 4, y + 68, 58, 5); });
   }
-  const mk = (cv, srgb) => { const t = new T.CanvasTexture(cv); if (srgb) t.encoding = T.sRGBEncoding; t.anisotropy = 4; return t; };
+  const mk = (cv, srgb) => { const t = new T.CanvasTexture(cv); if (srgb) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; };
   return (FAC[key] = {col, rough, glow, mk});
 }
 const LM = {
@@ -215,6 +215,7 @@ const leafGeo = (() => { const g = new T.IcosahedronGeometry(1, 2), p = g.attrib
   for (let i = 0; i < p.count; i++){ const v = new T.Vector3().fromBufferAttribute(p, i), n = 1 + (Math.sin(v.x * 5.1) * Math.cos(v.y * 4.3) * Math.sin(v.z * 6.7)) * .16; p.setXYZ(i, v.x * n, v.y * n, v.z * n); }
   const nr = g.attributes.normal; for (let i = 0; i < p.count; i++){ const v = new T.Vector3().fromBufferAttribute(p, i).normalize(); nr.setXYZ(i, v.x, v.y, v.z); } return g; })();
 function tree(){
+  const scan = prop('tree_small_02', 6.5 + Math.random() * 1.5); if (scan) return scan;
   const g = new T.Group(), trunk = mat('#5a4434', {r:.95}), leaf = mat('#4f7a3c', {r:.85}), leaf2 = mat('#668c45', {r:.85});
   cyl(g, .16, .24, 3.2, 8, trunk, 0, 1.6, 0);
   [[0, 4.2, 0, 1.7, leaf], [.9, 3.6, .3, 1.15, leaf2], [-.8, 3.8, -.2, 1.25, leaf], [.1, 5.1, .2, 1.1, leaf2]].forEach(([x, y, z, s, m]) => { const b = add(g, leafGeo, m, x, y, z); b.scale.setScalar(s); });
@@ -227,40 +228,62 @@ function prism(w, h, d, m){ const s = new T.Shape(); s.moveTo(-w / 2, 0); s.line
 function building(){
   const g = new T.Group();
   const map = new T.Texture(), rough = new T.Texture(), glow = new T.Texture();
-  map.encoding = T.sRGBEncoding; glow.encoding = T.sRGBEncoding;
+  map.colorSpace = T.SRGBColorSpace; glow.colorSpace = T.SRGBColorSpace;
   [map, rough, glow].forEach(t => { t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; });
-  const m = new T.MeshStandardMaterial({map, roughnessMap:rough, emissiveMap:glow, emissive:new T.Color(0), roughness:1, metalness:0});
-  const roofTop = new T.MeshStandardMaterial({color:lin('#6b6660'), roughness:.9});
+  // glass towers keep a painted curtain wall (it reflects the sky); every other style gets a photographed wall
+  const m = new T.MeshStandardMaterial({map, roughnessMap:rough, emissiveMap:glow, emissive:new T.Color(0), roughness:1, metalness:.9, envMapIntensity:1.2});
+  const roofTop = new T.MeshStandardMaterial({color:lin('#77726b'), roughness:.9});
   const geo = new T.BoxGeometry(1, 1, 1); geo.translate(0, .5, 0);
-  const body = new T.Mesh(geo, [m, m, roofTop, roofTop, m, m]); body.castShadow = true; g.add(body);
-  const ledge = new T.Mesh(new T.BoxGeometry(1, 1, 1), new T.MeshStandardMaterial({color:0xffffff, roughness:.8})); ledge.castShadow = true; g.add(ledge);
+  const body = new T.Mesh(geo, [m, m, roofTop, roofTop, m, m]); body.castShadow = true; body.receiveShadow = true; g.add(body);
+  const ledgeM = new T.MeshStandardMaterial({color:0xffffff, roughness:.8});
+  const ledge = new T.Mesh(new T.BoxGeometry(1, 1, 1), ledgeM); ledge.castShadow = true; ledge.receiveShadow = true; g.add(ledge);
+  const band = new T.Mesh(new T.BoxGeometry(1, 1, 1), ledgeM); band.castShadow = true; band.receiveShadow = true; g.add(band);
   const roofM = new T.MeshStandardMaterial({color:0x993322, roughness:.75});
   const roof = new T.Mesh(new T.ConeGeometry(.75, .5, 4), roofM); roof.rotation.y = Math.PI / 4; roof.castShadow = true; g.add(roof);
-  g.userData = {body, roof, m, map, rough, glow, roofM, ledge, roofTop};
+  // things on the roof: air conditioners, water tanks, a stair hut
+  const acM = mat('#c9c6c0', {r:.5, m:.4}), tankM = mat('#e9e6df', {r:.6});
+  const ac = [box(g, 1.1, .8, .8, acM), box(g, .9, .7, .7, acM), cyl(g, .55, .55, 1.3, 14, tankM), box(g, 2.4, 2.4, 2.2, roofTop)];
+  g.userData = {body, roof, m, map, rough, glow, roofM, ledge, band, ledgeM, roofTop, ac};
   return g;
 }
+const WALLTEX = {white:'plaster', stone:'stone', brick:'brick', concrete:'concrete'};
 function styleBuilding(b, city, rnd){
-  const u = b.userData, w = 5 + rnd() * 4, d = 6 + rnd() * 5;
+  const u = b.userData, w = 6 + rnd() * 4, d = 7 + rnd() * 5;
   const style = city.style[Math.floor(rnd() * city.style.length)];
   let h = city.hb[0] + rnd() * (city.hb[1] - city.hb[0]); if (style === 'glass') h *= 1.25;
-  h = Math.max(7, Math.round(h / 3.5) * 3.5);
+  h = Math.max(8, 4.4 + Math.round((h - 4.4) / 3.3) * 3.3 + 1.2);
   const colour = city.bld[Math.floor(rnd() * city.bld.length)];
-  const art = facadeArt(style, colour, city.accent);
   u.body.scale.set(w, h, d);
-  u.map.image = art.col; u.rough.image = art.rough; u.glow.image = art.glow;
-  [u.map, u.rough, u.glow].forEach(t => { t.repeat.set(Math.max(1, Math.round(w / 6.5)), h / 7); t.needsUpdate = true; });
-  u.m.metalness = style === 'glass' ? .35 : 0;
-  u.m.emissive.copy(city.night ? lin(city.win) : new T.Color(0)); u.m.emissiveIntensity = city.night ? 1.05 : 0;
-  u.ledge.visible = style !== 'glass'; u.ledge.scale.set(w + .5, .45, d + .5); u.ledge.position.y = h; u.ledge.material.color.copy(lin(style === 'brick' ? '#d8d0c2' : colour)).multiplyScalar(.85);
+  if (style === 'glass'){
+    const art = facadeArt(style, colour, city.accent);
+    u.map.image = art.col; u.rough.image = art.rough; u.glow.image = art.glow;
+    [u.map, u.rough, u.glow].forEach(t => { t.repeat.set(Math.max(1, Math.round(w / 6.5)), h / 7); t.needsUpdate = true; });
+    u.m.emissive.copy(city.night ? lin(city.win) : new T.Color(0)); u.m.emissiveIntensity = city.night ? 1.3 : 0;
+    u.body.material = [u.m, u.m, u.roofTop, u.roofTop, u.m, u.m];
+  } else {
+    // the photographed wall is tinted towards the city's colour (brick and stone only lightly, so they stay real)
+    const tint = style === 'brick' || style === 'stone' ? '#' + new T.Color(colour).lerp(new T.Color('#ffffff'), .55).getHexString() : colour;
+    const wm = wallMat(WALLTEX[style] || 'plaster', tint);
+    u.body.material = [wm, wm, u.roofTop, u.roofTop, wm, wm];
+  }
+  const trim = style === 'brick' ? '#e6e0d4' : style === 'white' ? '#fbf8f2' : new T.Color(colour).lerp(new T.Color('#ffffff'), .35).getStyle();
+  u.ledgeM.color.set(trim);
+  u.ledge.visible = style !== 'glass'; u.ledge.scale.set(w + .5, .5, d + .5); u.ledge.position.y = h;
+  u.band.visible = style === 'stone' || style === 'brick'; u.band.scale.set(w + .2, .35, d + .2); u.band.position.y = 4.15;
   u.roof.visible = !!city.roof && style !== 'glass';
   if (u.roof.visible){ u.roofM.color.copy(lin(city.roof)); u.roof.scale.set(w * .98, h * .12 + 1.8, d * .98); u.roof.position.y = h + .2 + (h * .12 + 1.8) * .25; }
+  u.ac.forEach((o, i) => { o.visible = !u.roof.visible && (i < 3 ? rnd() < .75 : rnd() < .5); o.position.set((rnd() - .5) * (w - 2.6), h + .5 + (i === 2 ? .3 : 0) + (i === 3 ? .7 : 0), (rnd() - .5) * (d - 2.6)); });
+  u.style = style; u.w = w; u.h = h;
   b.userData.depth = d; return w;
 }
 
 /* ---------------- Street objects ---------------- */
 function stripes(a, b){ return canvasTex(128, 32, (c) => { for (let i = 0; i < 8; i++){ c.fillStyle = i % 2 ? a : b; c.beginPath(); c.moveTo(i * 20 - 10, 32); c.lineTo(i * 20 + 6, 0); c.lineTo(i * 20 + 26, 0); c.lineTo(i * 20 + 10, 32); c.fill(); } }); }
 let stripeTex;
+let barrierN = 0;
 function barrier(){
+  const scan = MODELS.concrete_road_barrier && (barrierN++ % 2 === 0) ? prop('concrete_road_barrier', 1.0) : null;
+  if (scan){ const g = new T.Group(); scan.scale.x *= 1.25; g.add(scan); g.userData = {kind:'barrier', top:.98, len:.45}; return g; }
   const g = new T.Group(), post = mat('#c9c4ba', {r:.4, m:.7}), foot = mat('#2a2622', {r:.8});
   stripeTex = stripeTex || stripes('#c8312a', '#fbf6ec');
   const sm = new T.MeshStandardMaterial({map:stripeTex, roughness:.45});
@@ -334,7 +357,7 @@ function gate(){
   const g = new T.Group(), gold = mat('#e8c690', {r:.25, m:1, e:'#5a3a10', ei:.4});
   [-5.2, 5.2].forEach(x => { cyl(g, .38, .45, 7.6, 18, gold, x, 3.8, 0); box(g, 1.2, .5, 1.2, gold, x, 7.7, 0); box(g, 1.3, .3, 1.3, gold, x, .15, 0); });
   const tc = canvas(1024, 192);
-  const tex = new T.CanvasTexture(tc); tex.encoding = T.sRGBEncoding;
+  const tex = new T.CanvasTexture(tc); tex.colorSpace = T.SRGBColorSpace;
   box(g, 11.6, 2.2, .3, gold, 0, 8.6, -.1);
   add(g, new T.PlaneGeometry(11.2, 2, 1, 1), new T.MeshStandardMaterial({map:tex, emissive:lin('#ffffff'), emissiveMap:tex, emissiveIntensity:.9, roughness:.4}), 0, 8.6, .06);
   const glowTex = canvasTex(64, 256, (c) => { const gr = c.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, 'rgba(255,226,160,0)'); gr.addColorStop(1, 'rgba(255,226,160,.6)'); c.fillStyle = gr; c.fillRect(0, 0, 64, 256); });
@@ -347,7 +370,16 @@ function gate(){
   return g;
 }
 let poolTex;
-function lamp(){ const g = new T.Group(), p = mat('#24211e', {r:.4, m:.8});
+function lamp(){
+  const scan = prop('street_lamp_01', 5.4);
+  if (scan){ const g = new T.Group(); g.add(scan); const bb = new T.Box3().setFromObject(scan);
+    // the lamp head glows at night; a soft pool of light lies under it
+    const bulb = add(g, new T.SphereGeometry(.16, 12, 8), new T.MeshStandardMaterial({color:0xfff2d0, emissive:lin('#ffd890'), emissiveIntensity:0, roughness:.3}), bb.max.x - .22, bb.max.y - .45, 0); bulb.castShadow = false;
+    poolTex = poolTex || canvasTex(64, 64, (c) => { const gr = c.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.5, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, 64, 64); });
+    const pool = new T.Mesh(new T.PlaneGeometry(5, 5), new T.MeshBasicMaterial({map:poolTex, color:lin('#ffc878'), transparent:true, opacity:.2, depthWrite:false, blending:T.AdditiveBlending}));
+    pool.rotation.x = -Math.PI / 2; pool.position.set(bb.max.x - .2, .03, 0); g.add(pool);
+    g.userData = {bulb, pool}; return g; }
+  const g = new T.Group(), p = mat('#24211e', {r:.4, m:.8});
   cyl(g, .07, .1, 5.2, 10, p, 0, 2.6, 0); box(g, 1.3, .08, .1, p, -.6, 5.15, 0);
   const bulb = add(g, new T.BoxGeometry(.5, .12, .3), new T.MeshStandardMaterial({color:0xfff2d0, emissive:lin('#ffd890'), emissiveIntensity:0, roughness:.3}), -1.15, 5.05, 0);
   poolTex = poolTex || canvasTex(64, 64, (c) => { const gr = c.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.5, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, 64, 64); });
@@ -398,25 +430,241 @@ function suitcase(){
   return root;
 }
 
-/* ---------------- Road and pavement ---------------- */
-function road(){
-  const c = canvas(512, 512), rc = canvas(512, 512);
-  const t = new T.CanvasTexture(c), rt = new T.CanvasTexture(rc); t.encoding = T.sRGBEncoding;
-  [t, rt].forEach(x => { x.anisotropy = 8; x.wrapS = x.wrapT = T.RepeatWrapping; x.repeat.set(1, 30); });
-  function paint(color){ const x = c.getContext('2d'), r = rc.getContext('2d'); seed = 7;
-    x.fillStyle = color; x.fillRect(0, 0, 512, 512); r.fillStyle = '#d0d0d0'; r.fillRect(0, 0, 512, 512);
-    for (let i = 0; i < 5000; i++){ const px = rr() * 512, py = rr() * 512, a = rr() * .09, s = 1 + rr() * 2; x.fillStyle = `rgba(${rr() < .5 ? '0,0,0' : '255,255,255'},${a})`; x.fillRect(px, py, s, s); }
-    for (let i = 0; i < 6; i++){ const px = 40 + rr() * 432, py = rr() * 512, ex = 10 + rr() * 22, ey = 6 + rr() * 14, a = rr() * 3; const gr = x.createRadialGradient(px, py, 0, px, py, ex); gr.addColorStop(0, 'rgba(0,0,0,.07)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.beginPath(); x.ellipse(px, py, ex, ey, a, 0, 7); x.fill(); r.fillStyle = 'rgba(150,150,150,.35)'; r.beginPath(); r.ellipse(px, py, ex * .7, ey * .7, a, 0, 7); r.fill(); }
-    x.strokeStyle = 'rgba(0,0,0,.18)'; x.lineWidth = 1; for (let i = 0; i < 4; i++){ x.beginPath(); let px = rr() * 512, py = rr() * 512; x.moveTo(px, py); for (let k = 0; k < 6; k++){ px += (rr() - .5) * 40; py += rr() * 30; x.lineTo(px, py); } x.stroke(); }
-    x.fillStyle = 'rgba(240,238,230,.92)'; r.fillStyle = '#707070'; [168, 336].forEach(px => { x.fillRect(px, 0, 9, 230); r.fillRect(px, 0, 9, 230); });
-    x.fillRect(10, 0, 10, 512); x.fillRect(492, 0, 10, 512); r.fillRect(10, 0, 10, 512); r.fillRect(492, 0, 10, 512);
-    t.needsUpdate = true; rt.needsUpdate = true; }
-  return {tex:t, rough:rt, paint};
-}
-function paving(){ const t = canvasTex(256, 256, (c) => { c.fillStyle = '#ffffff'; c.fillRect(0, 0, 256, 256); seed = 3;
-    for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++){ const v = 225 + rr() * 30; c.fillStyle = `rgb(${v},${v},${v})`; c.fillRect(x * 64 + 2, y * 64 + 2, 60, 60); }
-    grain(c, 256, 256, 1200, .08); });
-  t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(1, 110); return t; }
 
-return {lin, mat, CITIES, ORDER, SKINS, sky, sunDir, landmark, building, styleBuilding, barrier, sign, car, bus, coin, power, gate, lamp, palm, tree, suitcase, road, paving, canvasTex};
+/* ================= Real-world assets (Poly Haven, CC0): photographed skies, surfaces and street furniture ================= */
+const PH = 'assets/ph/';
+const TEXF = {asphalt:'asphalt', pavers:'sidewalk', cobble:'cobblestone', plaster:'plaster_white', brick:'brick_red', stone:'stone_limestone', concrete:'concrete', sand:'sand'}; // file stems, set from the asset list
+const TILE = {asphalt:3, pavers:2, cobble:2, plaster:3, brick:2.4, stone:3, concrete:3, sand:4};
+const texLoader = new T.TextureLoader();
+const TEXC = {};
+function texSet(name){
+  if (TEXC[name]) return TEXC[name];
+  const f = PH + 'tex/' + TEXF[name];
+  const ld = (suffix, srgb) => { const t = texLoader.load(f + suffix, undefined, undefined, () => {}); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = T.SRGBColorSpace; return t; };
+  return (TEXC[name] = {map:ld('_diff.jpg', true), normalMap:ld('_nor.jpg'), arm:ld('_arm.jpg')});
+}
+// a flat surface (road, pavement, sand) with real photographed texture, tiled `rx` x `ry` times
+function surface(name, rx, ry, o){
+  const s = texSet(name), cl = t => { const c = t.clone(); c.repeat.set(rx, ry); return c; };
+  const arm = cl(s.arm);
+  const m = new T.MeshStandardMaterial(Object.assign({map:cl(s.map), normalMap:cl(s.normalMap), aoMap:arm, roughnessMap:arm, metalnessMap:arm, roughness:1, metalness:1, aoMapIntensity:.8}, o || {}));
+  m.normalScale.set(1, 1); return m;
+}
+// walls: the photographed surface is laid in metres on every face, so a big and a small building share one material
+const WALLC = {};
+function wallMat(name, color){
+  const key = name + color;
+  if (WALLC[key]) return WALLC[key];
+  const s = texSet(name);
+  const m = new T.MeshStandardMaterial({color:lin(color), map:s.map, normalMap:s.normalMap, aoMap:s.arm, roughnessMap:s.arm, metalnessMap:s.arm, roughness:1, metalness:1, aoMapIntensity:.7});
+  const tile = (TILE[name] || 3).toFixed(2);
+  m.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
+      vec3 rpS = vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz));
+      vec3 rpP = position * rpS; vec2 rpUv = abs(normal.x) > .5 ? rpP.zy : (abs(normal.y) > .5 ? rpP.xz : rpP.xy); rpUv /= ${tile};
+      #ifdef USE_MAP
+        vMapUv = rpUv;
+      #endif
+      #ifdef USE_NORMALMAP
+        vNormalMapUv = rpUv;
+      #endif
+      #ifdef USE_AOMAP
+        vAoMapUv = rpUv;
+      #endif
+      #ifdef USE_ROUGHNESSMAP
+        vRoughnessMapUv = rpUv;
+      #endif
+      #ifdef USE_METALNESSMAP
+        vMetalnessMapUv = rpUv;
+      #endif`);
+  };
+  m.customProgramCacheKey = () => 'rpwall' + tile;
+  return (WALLC[key] = m);
+}
+
+/* skies: a photographed HDR sky per mood gives the background, the reflections and the sun's direction and colour.
+   Until it has loaded (or if it fails) the painted sky shader stands in. */
+const SKYF = {clear:'clear', cloudy:'cloudy', sunset:'sunset', dusk:'dusk', overcast:'overcast', night:'night'};
+// per mood, measured from the photographs: where the sun is (sunU across the panorama, elevation), its colour and strength,
+// the haze colour at the horizon (for the fog), and how bright the sky and its reflections are
+const SKYINFO = {
+  clear:{sunU:.6005, sunEl:42.9, sunColor:'#fff0dc', sunI:4.4, horizon:'#dfe6ee', bg:1, env:0.55},
+  cloudy:{sunU:.5952, sunEl:47.9, sunColor:'#fdf8e8', sunI:3.4, horizon:'#c6ccd6', bg:1, env:0.7},
+  sunset:{sunU:.6001, sunEl:6.1, sunColor:'#ffb27a', sunI:4, horizon:'#f2d6b8', bg:1, env:0.6},
+  dusk:{sunU:.6009, sunEl:11.4, sunColor:'#ffa08a', sunI:1.8, horizon:'#d8c2c8', bg:1, env:0.8},
+  overcast:{sunU:.4671, sunEl:35, sunColor:'#ffeedd', sunI:1.2, horizon:'#b4b3b1', bg:1, env:1.0},
+  night:{sunU:.599, sunEl:17, sunColor:'#a9bcff', sunI:.35, horizon:'#141a2a', bg:.22, env:.28}
+};
+function skies(R, scene){
+  const pm = new T.PMREMGenerator(R), loader = new window.RPLIB.HDRLoader(), store = {}, painted = sky();
+  painted.visible = false; scene.add(painted);
+  const envScene = new T.Scene(), envSky = sky(); envScene.add(envSky); envSky.material.toneMapped = false;
+  let want = null;
+  function load(mood){
+    if (store[mood]) return store[mood].p;
+    const e = store[mood] = {};
+    e.p = new Promise(res => loader.load(PH + 'sky/' + SKYF[mood] + '.hdr', t => { t.mapping = T.EquirectangularReflectionMapping; e.bg = t; e.env = pm.fromEquirectangular(t).texture; res(e); }, undefined, () => { e.fail = true; res(e); }));
+    return e.p;
+  }
+  function apply(c){
+    const mood = c.mood, e = store[mood];
+    // turn the panorama so its sun sits ahead and a little to the side (where the city's sun angle says)
+    const info = SKYINFO[mood];
+    if (e && e.bg){
+      painted.visible = false; scene.background = e.bg; scene.environment = e.env;
+      const rot = info ? (-(info.sunU * Math.PI * 2) + Math.PI / 2 + c.sun[1] * Math.PI / 180) : 0;
+      scene.backgroundRotation.set(0, rot, 0); scene.environmentRotation.set(0, rot, 0);
+      scene.backgroundIntensity = info ? info.bg : 1; scene.environmentIntensity = info ? info.env : 1;
+    } else {
+      painted.userData.set(c); envSky.userData.set(c); painted.visible = true; scene.background = null;
+      scene.environment = pm.fromScene(envScene, .04, .1, 1000).texture; scene.environmentIntensity = 1;
+    }
+  }
+  return {
+    load,
+    set(c){ want = c; apply(c); if (!store[c.mood] || !store[c.mood].bg) load(c.mood).then(() => { if (want === c) apply(c); }); },
+    tick(t){ painted.userData.u.uTime.value = t; },
+    // keep only the skies that are needed now, so the phone's memory stays free
+    keep(moods){ Object.keys(store).forEach(k => { if (moods.indexOf(k) < 0 && store[k].bg){ store[k].bg.dispose(); store[k].env.dispose(); delete store[k]; } }); }
+  };
+}
+
+/* the road: photographed asphalt, painted lane lines, kerbs and pavements; it scrolls under the suitcase */
+function road(){
+  const g = new T.Group(), L = 900, Z = -L / 2 + 60;
+  const asph = surface('asphalt', 7.4 / 3, L / 3);
+  const r = new T.Mesh(new T.PlaneGeometry(7.4, L), asph); r.rotation.x = -Math.PI / 2; r.position.set(0, 0, Z); r.receiveShadow = true; g.add(r);
+  // lane paint: worn white paint drawn into a transparent strip
+  const paint = canvasTex(256, 512, (c, w, h) => { c.clearRect(0, 0, w, h); seed = 5;
+    const dash = (x, wd) => { c.fillStyle = 'rgba(245,242,232,.95)'; c.fillRect(x, 0, wd, h * .45); for (let i = 0; i < 260; i++){ c.clearRect(x + rr() * wd, rr() * h * .45, 1 + rr() * 2, 1 + rr() * 2); } };
+    dash(83, 6); dash(167, 6);
+    c.fillStyle = 'rgba(245,242,232,.95)'; c.fillRect(4, 0, 6, h); c.fillRect(w - 10, 0, 6, h);
+    for (let i = 0; i < 600; i++){ const x = rr() < .5 ? 4 + rr() * 6 : w - 10 + rr() * 6; c.clearRect(x, rr() * h, 1.5, 1.5); } });
+  paint.repeat.set(1, L / 12);
+  const pm = new T.MeshStandardMaterial({map:paint, transparent:true, roughness:.55, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-2});
+  const p = new T.Mesh(new T.PlaneGeometry(7.4, L), pm); p.rotation.x = -Math.PI / 2; p.position.set(0, .004, Z); p.receiveShadow = true; g.add(p);
+  const walkM = surface('pavers', 2.2 / 2, L / 2);
+  const curbM = new T.MeshStandardMaterial({color:lin('#b9b4ab'), roughness:.75});
+  [-1, 1].forEach(s => {
+    const w = new T.Mesh(new T.PlaneGeometry(2.4, L), walkM); w.rotation.x = -Math.PI / 2; w.position.set(s * 4.9, .17, Z); w.receiveShadow = true; g.add(w);
+    const k = new T.Mesh(new T.BoxGeometry(.24, .18, L), curbM); k.position.set(s * 3.82, .09, Z); k.receiveShadow = true; k.castShadow = true; g.add(k);
+    const gut = new T.Mesh(new T.PlaneGeometry(.35, L), new T.MeshStandardMaterial({color:lin('#3a3835'), roughness:.6})); gut.rotation.x = -Math.PI / 2; gut.position.set(s * 3.55, .003, Z); g.add(gut);
+  });
+  const maps = [asph.map, asph.normalMap, asph.aoMap, paint, walkM.map, walkM.normalMap, walkM.aoMap];
+  const base = maps.map(t => t.repeat.y);
+  return {mesh:g,
+    scroll(travel){ for (let i = 0; i < maps.length; i++) maps[i].offset.y = travel / L * base[i]; },
+    set(c){ asph.color.copy(lin(c.asph || '#ffffff')).multiplyScalar(c.night ? 1 : 1.45); asph.roughness = c.night ? .55 : 1; asph.normalScale.setScalar(c.night ? .6 : 1); walkM.color.copy(lin(c.side)); }};
+}
+function sea(){
+  const m = new T.MeshStandardMaterial({color:lin('#0d5f7e'), roughness:.06, metalness:.2});
+  const n = canvasTex(256, 256, (c) => { seed = 9; c.fillStyle = 'rgb(128,128,255)'; c.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 900; i++){ const x = rr() * 256, y = rr() * 256; c.fillStyle = `rgba(${100 + rr() * 56},${110 + rr() * 36},255,.5)`; c.beginPath(); c.ellipse(x, y, 6 + rr() * 14, 2 + rr() * 3, 0, 0, 7); c.fill(); } });
+  n.colorSpace = T.NoColorSpace; n.wrapS = n.wrapT = T.RepeatWrapping; n.repeat.set(30, 70); m.normalMap = n; m.normalScale.set(.35, .35);
+  const s = new T.Mesh(new T.PlaneGeometry(320, 900), m); s.rotation.x = -Math.PI / 2; s.userData.n = n; return s;
+}
+
+/* ================= Facades: real windows (frames, glass that reflects the sky, sills, shutters, balconies, shop fronts) =================
+   All windows of the street are a handful of instanced meshes, so hundreds of windows cost a few draw calls. */
+function facades(parent, nBuildings){
+  const PER = 96, SH = 2 * PER, BAL = 18, SHOP = 2;
+  const inst = (geo, m, n, color) => { const im = new T.InstancedMesh(geo, m, n); im.count = n; im.frustumCulled = false; im.receiveShadow = true;
+    if (color) im.setColorAt(0, new T.Color()); const z = new T.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < n; i++) im.setMatrixAt(i, z); parent.add(im); return im; };
+  const N = nBuildings;
+  const frameGeo = (() => { const a = new T.BoxGeometry(1.5, 2.15, .1); a.translate(0, 0, .05); const s = new T.BoxGeometry(1.75, .1, .26); s.translate(0, -1.1, .13);
+    const l = new T.BoxGeometry(1.7, .16, .16); l.translate(0, 1.13, .08); return merge([a, s, l]); })();
+  const muntin = canvasTex(128, 192, (c, w, h) => { c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); c.fillStyle = '#d9d4cc'; c.fillRect(0, 0, w, 7); c.fillRect(0, h - 7, w, 7); c.fillRect(0, 0, 7, h); c.fillRect(w - 7, 0, 7, h); c.fillRect(w / 2 - 3, 0, 6, h); c.fillRect(0, h * .38, w, 6); });
+  const paneGeo = new T.PlaneGeometry(1.24, 1.86); paneGeo.translate(0, .02, .105);
+  const frameM = new T.MeshStandardMaterial({roughness:.55});
+  const glassM = new T.MeshStandardMaterial({color:lin('#3c4a55'), map:muntin, roughness:.04, metalness:.85, envMapIntensity:1.3});
+  const litM = new T.MeshBasicMaterial({map:muntin, toneMapped:true});
+  const shutGeo = (() => { const g = new T.BoxGeometry(.58, 1.9, .06); g.translate(0, .02, .09); return g; })();
+  const slat = canvasTex(64, 192, (c, w, h) => { c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(0,0,0,.28)'; for (let y = 6; y < h; y += 9) c.fillRect(4, y, w - 8, 3); c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(0, 0, 3, h); c.fillRect(w - 3, 0, 3, h); });
+  const shutM = new T.MeshStandardMaterial({map:slat, roughness:.6});
+  const balGeo = (() => { const s = new T.BoxGeometry(1, .2, 1.35); s.translate(0, 0, .675); const p = new T.BoxGeometry(1, 1.05, .12); p.translate(0, .6, 1.3); return merge([s, p]); })();
+  const balM = new T.MeshStandardMaterial({color:lin('#f3efe8'), roughness:.8});
+  const shopGeo = new T.PlaneGeometry(1, 2.7); shopGeo.translate(0, 1.55, .04);
+  const shopM = new T.MeshStandardMaterial({color:lin('#2a3138'), roughness:.05, metalness:.8, emissive:lin('#ffc77a'), emissiveIntensity:0});
+  const awnGeo = (() => { const g = new T.BoxGeometry(1, .08, 1.3); g.translate(0, 0, .65); g.rotateX(.32); g.translate(0, 3.15, 0); return g; })();
+  const awnM = new T.MeshStandardMaterial({roughness:.85, side:T.DoubleSide});
+  const F = inst(frameGeo, frameM, N * PER, 1), G = inst(paneGeo, glassM, N * PER), Li = inst(paneGeo, litM, N * PER, 1), S = inst(shutGeo, shutM, N * SH, 1),
+    B = inst(balGeo, balM, N * BAL), SG = inst(shopGeo, shopM, N * SHOP), AW = inst(awnGeo, awnM, N * SHOP, 1);
+  F.castShadow = false; B.castShadow = true; AW.castShadow = true;
+  const all = [F, G, Li, S, B, SG, AW], Z0 = new T.Matrix4().makeScale(0, 0, 0), m4 = new T.Matrix4(), q = new T.Quaternion(), v = new T.Vector3(), sc = new T.Vector3(1, 1, 1), col = new T.Color();
+  const used = all.map(() => new Array(N).fill(0));
+  function clear(idx){
+    all.forEach((im, k) => { const per = im === S ? SH : im === B ? BAL : (im === SG || im === AW) ? SHOP : PER; for (let i = 0; i < used[k][idx]; i++) im.setMatrixAt(idx * per + i, Z0); used[k][idx] = 0; im.instanceMatrix.needsUpdate = true; });
+  }
+  const yAxis = new T.Vector3(0, 1, 0);
+  function put(im, k, per, idx, x, y, z, rotY, sx, color){
+    const i = used[k][idx]; if (i >= per) return; used[k][idx]++;
+    q.setFromAxisAngle(yAxis, rotY); v.set(x, y, z); sc.set(sx || 1, 1, 1); m4.compose(v, q, sc); im.setMatrixAt(idx * per + i, m4);
+    if (color && im.instanceColor) im.setColorAt(idx * per + i, color);
+  }
+  // b: {x, z (local street coords), w (across), d (along), h, side, style, city, rnd}
+  function decorate(idx, b){
+    clear(idx);
+    const c = b.city, rnd = b.rnd, glass = b.style === 'glass';
+    const frameC = new T.Color().copy(lin(b.style === 'white' ? '#ffffff' : b.style === 'brick' ? '#f2efe8' : '#ece6da'));
+    const shutC = c.accent ? lin(c.accent) : null;
+    const litC = () => col.setRGB(1.6 + rnd() * .5, 1.15 + rnd() * .35, .6 + rnd() * .3);
+    // two faces: the one facing the road, and the one facing the camera (towards +z)
+    const faces = [
+      {len:b.d, nx:-b.side, nz:0, rot:-b.side * Math.PI / 2, at:(t) => [b.x - b.side * (b.w / 2), b.z + t]},
+      {len:b.w, nx:0, nz:1, rot:0, at:(t) => [b.x + t, b.z + b.d / 2]}
+    ];
+    faces.forEach((f, fi) => {
+      if (glass) return;
+      const cols = Math.max(1, Math.floor((f.len - 1.4) / 2.7)), step = f.len / cols;
+      // shop front on the ground floor (road side only)
+      if (fi === 0){ const [sx, sz] = f.at(0);
+        put(SG, 5, SHOP, idx, sx + f.nx * .02, 0, sz, f.rot, f.len - 1.4);
+        put(AW, 6, SHOP, idx, sx, 0, sz, f.rot, f.len - 1.2, lin(c.awn ? c.awn[Math.floor(rnd() * c.awn.length)] : '#7a2a24')); }
+      // balconies (Tel Aviv style) along the road face
+      for (let y = 4.4; y < b.h - 1.6; y += 3.3){
+        const fy = y + 1.15;
+        if (fi === 0 && c.balc && b.style === 'white'){ const [sx, sz] = f.at(0); put(B, 4, BAL, idx, sx, y - .1, sz, f.rot, f.len - .4); }
+        for (let k = 0; k < cols; k++){
+          const t = -f.len / 2 + step * (k + .5), [wx, wz] = f.at(t);
+          put(F, 0, PER, idx, wx, fy, wz, f.rot, 1, frameC);
+          const lit = c.night ? rnd() < .55 : false;
+          if (lit) put(Li, 2, PER, idx, wx, fy, wz, f.rot, 1, litC()); else put(G, 1, PER, idx, wx, fy, wz, f.rot);
+          if (shutC && b.style === 'white' && !c.balc){
+            const ox = Math.cos(f.rot) * 1.02, oz = -Math.sin(f.rot) * 1.02;
+            put(S, 3, SH, idx, wx - ox, fy, wz - oz, f.rot, 1, shutC); put(S, 3, SH, idx, wx + ox, fy, wz + oz, f.rot, 1, shutC);
+          }
+        }
+      }
+    });
+    shopM.emissiveIntensity = c.night ? .45 : .03;
+    all.forEach(im => { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; });
+  }
+  return {decorate, clear};
+}
+// merge a few small box geometries into one (positions, normals, uvs and indices)
+function merge(list){
+  const g = new T.BufferGeometry(), pos = [], nor = [], uv = [], idx = []; let off = 0;
+  list.forEach(a => { const ix = a.index.array; for (let i = 0; i < ix.length; i++) idx.push(ix[i] + off);
+    pos.push(...a.attributes.position.array); nor.push(...a.attributes.normal.array); uv.push(...a.attributes.uv.array); off += a.attributes.position.count; });
+  g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return g;
+}
+
+/* ================= Props from real 3D scans (glTF) ================= */
+const DECO = [['fire_hydrant', .8], ['metal_trash_can', 1], ['modular_street_seating', .87], ['potted_plant_01', 1.35]];
+function deco(i){ const d = DECO[i % DECO.length]; return prop(d[0], d[1]) || new T.Group(); }
+const MODELS = {};
+function loadModels(names, progress){
+  const ld = new window.RPLIB.GLTFLoader(); let done = 0;
+  return Promise.all(names.map(n => new Promise(res => ld.load(PH + 'models/' + n + '.glb', g => {
+    g.scene.traverse(o => { if (o.isMesh){ o.castShadow = true; o.receiveShadow = true; if (o.material && o.material.map) o.material.map.anisotropy = 4; } });
+    MODELS[n] = g.scene; done++; progress && progress(done / names.length); res(); }, undefined, () => { done++; progress && progress(done / names.length); res(); }))));
+}
+// a copy of a scanned model, scaled to `height` metres (shares geometry and materials with every other copy)
+function prop(name, height){
+  const src = MODELS[name]; if (!src) return null;
+  const o = src.clone(true), bb = new T.Box3().setFromObject(src), s = height ? height / (bb.max.y - bb.min.y) : 1;
+  const g = new T.Group(); o.scale.setScalar(s); o.position.y = -bb.min.y * s; g.add(o); return g;
+}
+
+return {lin, mat, CITIES, ORDER, SKINS, SKYINFO, TEXF, SKYF, sky, sunDir, landmark, building, styleBuilding, barrier, sign, car, bus, coin, power, gate, lamp, palm, tree, suitcase, road, sea, surface, skies, facades, loadModels, prop, deco, MODELS, canvasTex};
 })();
