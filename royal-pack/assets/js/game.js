@@ -109,38 +109,96 @@ const buzz = ms => { try { if (navigator.vibrate && !save.muted) navigator.vibra
 /* ---------------- Scene ---------------- */
 const canvas = $('rp-canvas'), stage = $('rp-stage');
 let R;
-try { R = new T.WebGLRenderer({canvas, antialias:true, alpha:true, powerPreference:'high-performance'}); }
+try { R = new T.WebGLRenderer({canvas, antialias:true, alpha:false, powerPreference:'high-performance'}); }
 catch(e){ $('rp-nogl').hidden = false; return; }
-R.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75)); R.outputEncoding = T.sRGBEncoding; R.setClearColor(0, 0);
-const scene = new T.Scene(); scene.fog = new T.Fog(0xffffff, 50, 175);
-const cam = new T.PerspectiveCamera(60, 1, .1, 420);
-const hemi = new T.HemisphereLight(0xffffff, 0x8a6a4a, .9); scene.add(hemi);
-const sun = new T.DirectionalLight(0xffffff, .75); sun.position.set(-6, 14, 8); scene.add(sun);
+const GL2 = R.capabilities.isWebGL2, small = Math.min(screen.width, screen.height) < 500;
+// quality: 2 = bloom + shadows, 1 = shadows, 0 = plain. It drops by itself if the phone can't keep up (?hq keeps it high for testing).
+const HQ = /[?&]hq\b/.test(location.search);
+let quality = 2;
+R.setPixelRatio(Math.min(window.devicePixelRatio || 1, small ? 2 : 1.5)); R.outputEncoding = T.sRGBEncoding;
+R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1;
+R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.physicallyCorrectLights = false;
+const scene = new T.Scene(); scene.fog = new T.Fog(0xffffff, 60, 230);
+const cam = new T.PerspectiveCamera(60, 1, .1, 600);
+const hemi = new T.HemisphereLight(0xffffff, 0x8a6a4a, .55); scene.add(hemi);
+// the sun: the player always stands at z = 0, so the light and its shadow box never move
+// at night a soft light travels with the suitcase, like a street lamp following it
+const fill = new T.PointLight(0xffe0b0, 0, 14, 2); fill.position.set(0, 3.2, 2.5); scene.add(fill);
+const sun = new T.DirectionalLight(0xffffff, 2); sun.castShadow = true;
+sun.shadow.mapSize.set(small ? 1024 : 2048, small ? 1024 : 2048); sun.shadow.bias = -.0004; sun.shadow.normalBias = .03;
+const sc = sun.shadow.camera; sc.left = -34; sc.right = 34; sc.top = 34; sc.bottom = -34; sc.near = 1; sc.far = 220;
+sun.target.position.set(0, 0, -24); scene.add(sun, sun.target);
+const skyMesh = W.sky(); scene.add(skyMesh);
+const pmrem = new T.PMREMGenerator(R), envScene = new T.Scene(), envSky = W.sky(); envScene.add(envSky);
+const envCache = {};
 
 const road = W.road();
-const roadMesh = new T.Mesh(new T.PlaneGeometry(7.4, 420), new T.MeshLambertMaterial({map:road.tex}));
-roadMesh.rotation.x = -Math.PI / 2; roadMesh.position.set(0, .01, -200); scene.add(roadMesh);
-const walkM = new T.MeshLambertMaterial({color:0xcccccc});
-[-1, 1].forEach(s => { const m = new T.Mesh(new T.BoxGeometry(2.2, .18, 420), walkM); m.position.set(s * 4.8, .09, -200); scene.add(m); });
-const groundM = new T.MeshLambertMaterial({color:0xcccccc});
-const ground = new T.Mesh(new T.PlaneGeometry(500, 460), groundM); ground.rotation.x = -Math.PI / 2; ground.position.set(0, -.02, -210); scene.add(ground);
-const seaM = new T.MeshLambertMaterial({color:W.lin('#16a3c8'), emissive:W.lin('#0b5f7a'), emissiveIntensity:.35});
-const sea = new T.Mesh(new T.PlaneGeometry(200, 460), seaM); sea.rotation.x = -Math.PI / 2; scene.add(sea);
-const sandM = new T.MeshLambertMaterial({color:W.lin('#ecd9ae')});
-const sand = new T.Mesh(new T.PlaneGeometry(9, 460), sandM); sand.rotation.x = -Math.PI / 2; scene.add(sand);
+const roadM = new T.MeshStandardMaterial({map:road.tex, roughnessMap:road.rough, roughness:1, metalness:0});
+const roadMesh = new T.Mesh(new T.PlaneGeometry(7.4, 460), roadM);
+roadMesh.rotation.x = -Math.PI / 2; roadMesh.position.set(0, .01, -220); roadMesh.receiveShadow = true; scene.add(roadMesh);
+const paveTex = W.paving();
+const walkM = new T.MeshStandardMaterial({color:0xcccccc, map:paveTex, roughness:.85});
+const curbM = new T.MeshStandardMaterial({color:0xbdb8b0, roughness:.7});
+[-1, 1].forEach(s => { const m = new T.Mesh(new T.PlaneGeometry(2.2, 460), walkM); m.rotation.x = -Math.PI / 2; m.position.set(s * 4.8, .18, -220); m.receiveShadow = true; scene.add(m);
+  const k = new T.Mesh(new T.BoxGeometry(.22, .2, 460), curbM); k.position.set(s * 3.8, .1, -220); k.receiveShadow = true; scene.add(k); });
+const groundM = new T.MeshStandardMaterial({color:0xcccccc, roughness:.95});
+const ground = new T.Mesh(new T.PlaneGeometry(600, 640), groundM); ground.rotation.x = -Math.PI / 2; ground.position.set(0, -.02, -260); ground.receiveShadow = true; scene.add(ground);
+const seaM = new T.MeshStandardMaterial({color:W.lin('#0f6f93'), roughness:.08, metalness:.1});
+const sea = new T.Mesh(new T.PlaneGeometry(260, 640), seaM); sea.rotation.x = -Math.PI / 2; scene.add(sea);
+const sandM = new T.MeshStandardMaterial({color:W.lin('#e6d2a6'), roughness:1});
+const sand = new T.Mesh(new T.PlaneGeometry(9, 640), sandM); sand.rotation.x = -Math.PI / 2; sand.receiveShadow = true; scene.add(sand);
+
+/* glow (bloom): the scene is drawn into a buffer, its brightest parts are blurred and added back on top */
+const FX = (() => {
+  const quadCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), quadScene = new T.Scene();
+  const quad = new T.Mesh(new T.PlaneGeometry(2, 2)); quad.frustumCulled = false; quadScene.add(quad);
+  const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+  const type = GL2 ? T.HalfFloatType : T.UnsignedByteType;
+  const rt = (w, h) => new T.WebGLRenderTarget(w, h, {type, minFilter:T.LinearFilter, magFilter:T.LinearFilter, depthBuffer:false});
+  const main = GL2 ? new T.WebGLMultisampleRenderTarget(4, 4, {type}) : new T.WebGLRenderTarget(4, 4, {type});
+  if (GL2) main.samples = 4;
+  const A = rt(4, 4), B = rt(4, 4), C = rt(4, 4), D = rt(4, 4);
+  const sm = (fs, u) => new T.ShaderMaterial({uniforms:u, vertexShader:VS, fragmentShader:fs, depthTest:false, depthWrite:false, toneMapped:false});
+  const bright = sm(`uniform sampler2D t; uniform float th; varying vec2 vUv; void main(){ vec3 c = texture2D(t, vUv).rgb; float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(th, th + .25, l), 1.0); }`, {t:{value:null}, th:{value:.72}});
+  const blur = sm(`uniform sampler2D t; uniform vec2 d; varying vec2 vUv; void main(){ vec3 c = texture2D(t, vUv).rgb * .227;
+    c += (texture2D(t, vUv + d * 1.385).rgb + texture2D(t, vUv - d * 1.385).rgb) * .316; c += (texture2D(t, vUv + d * 3.231).rgb + texture2D(t, vUv - d * 3.231).rgb) * .07; gl_FragColor = vec4(c, 1.0); }`, {t:{value:null}, d:{value:new T.Vector2()}});
+  const comp = sm(`uniform sampler2D t; uniform sampler2D a; uniform sampler2D b; uniform float k; varying vec2 vUv;
+    vec3 srgb(vec3 c){ c = clamp(c, 0.0, 1.0); return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - .055, step(.0031308, c)); }
+    void main(){ vec3 c = texture2D(t, vUv).rgb + (texture2D(a, vUv).rgb * .8 + texture2D(b, vUv).rgb * 1.1) * k;
+      vec2 q = vUv - .5; c *= 1.0 - dot(q, q) * .45; gl_FragColor = vec4(srgb(c), 1.0); }`, {t:{value:null}, a:{value:null}, b:{value:null}, k:{value:.9}});
+  function pass(m, target){ quad.material = m; R.setRenderTarget(target); R.render(quadScene, quadCam); }
+  return {
+    size(w, h){ const pr = R.getPixelRatio(); main.setSize(w * pr, h * pr); const hw = Math.max(1, w * pr / 2 | 0), hh = Math.max(1, h * pr / 2 | 0);
+      A.setSize(hw, hh); B.setSize(hw, hh); C.setSize(hw / 2 | 0 || 1, hh / 2 | 0 || 1); D.setSize(hw / 2 | 0 || 1, hh / 2 | 0 || 1); },
+    render(night){
+      R.setRenderTarget(main); R.render(scene, cam);
+      bright.uniforms.t.value = main.texture; bright.uniforms.th.value = night ? .55 : .78; pass(bright, A);
+      const blurPass = (src, dst, dx, dy) => { blur.uniforms.t.value = src.texture; blur.uniforms.d.value.set(dx / src.width, dy / src.height); pass(blur, dst); };
+      blurPass(A, B, 1, 0); blurPass(B, A, 0, 1);
+      blurPass(A, C, 1.6, 0); blurPass(C, D, 0, 1.6); blurPass(D, C, 2.4, 0); blurPass(C, D, 0, 2.4);
+      comp.uniforms.t.value = main.texture; comp.uniforms.a.value = A.texture; comp.uniforms.b.value = D.texture; comp.uniforms.k.value = night ? 1.15 : .6;
+      pass(comp, null);
+    }
+  };
+})();
+function setQuality(q){
+  if (q === quality) return; quality = q;
+  R.setPixelRatio(Math.min(window.devicePixelRatio || 1, q < 1 ? 1.25 : 1.5)); if (q < 1) sun.castShadow = false; resize();
+}
 
 const player = W.suitcase(); scene.add(player); scene.add(player.userData.shadow);
 player.userData.skin(save.skin);
 
 /* pools: every object is built once and reused, so the game never stutters while it runs */
-function pool(make, n){ const a = []; for (let i = 0; i < n; i++){ const o = make(); o.visible = false; scene.add(o); a.push(o); } return a; }
-let P = null, buildings = [], lamps = [], palms = [], gateObj, landmarks = {};
+function pool(make, n, recv){ const a = []; for (let i = 0; i < n; i++){ const o = make(); o.visible = false; if (recv) o.traverse(m => { if (m.isMesh) m.receiveShadow = true; }); scene.add(o); a.push(o); } return a; }
+let P = null, buildings = [], lamps = [], palms = [], trees = [], gateObj, landmarks = {};
 function buildPools(){
-  P = {barrier:pool(W.barrier, 16), sign:pool(W.sign, 12), car:pool(W.car, 16), bus:pool(W.bus, 6), coin:pool(W.coin, 160),
+  P = {barrier:pool(W.barrier, 16), sign:pool(W.sign, 12), car:pool(W.car, 16, 1), bus:pool(W.bus, 6, 1), coin:pool(W.coin, 160),
     magnet:pool(() => W.power('magnet'), 2), shield:pool(() => W.power('shield'), 2), jet:pool(() => W.power('jet'), 2)};
-  buildings = pool(W.building, 44).map(o => ({o, s:-1e9, side:1, free:true}));
+  buildings = pool(W.building, 44, 1).map(o => ({o, s:-1e9, side:1, free:true}));
   lamps = pool(W.lamp, 20).map(o => ({o, s:-1e9, free:true}));
   palms = pool(() => W.palm(1), 18).map(o => ({o, s:-1e9, free:true}));
+  trees = pool(W.tree, 18).map(o => ({o, s:-1e9, free:true}));
   gateObj = W.gate(); gateObj.visible = false; scene.add(gateObj);
 }
 const take = kind => P[kind].find(o => !o.visible);
@@ -155,15 +213,23 @@ let rnd = Math.random;
 
 function applyCity(code){
   const c = W.CITIES[code]; city = code;
-  $('rp-sky').style.background = `linear-gradient(180deg, ${c.sky[0]} 0%, ${c.sky[1]} 62%, ${c.sky[1]} 100%)`;
   stage.dataset.night = c.night ? '1' : '';
-  scene.fog.color.copy(W.lin(c.sky[1]));
-  hemi.intensity = c.night ? .55 : .9; sun.intensity = c.night ? .25 : .75;
-  hemi.color.copy(W.lin(c.night ? '#8a90c8' : '#ffffff'));
+  // sky, sun, fog and the reflections all come from the same city light
+  skyMesh.userData.set(c); envSky.userData.set(c);
+  if (!envCache[code]){ envSky.material.toneMapped = false; envSky.material.needsUpdate = true; envCache[code] = pmrem.fromScene(envScene, .04, .1, 1000).texture; }
+  scene.environment = envCache[code];
+  scene.fog.color.copy(W.lin(c.sky[1])); R.setClearColor(scene.fog.color);
+  const d = W.sunDir(c);
+  // light from behind the player's shoulder, so the obstacles ahead are lit (the sun disc itself stays in the sky ahead)
+  sun.position.set(d.x * 80, Math.max(d.y, .38) * 80, Math.abs(d.z) * 55 + 18).add(sun.target.position);
+  sun.color.copy(W.lin(c.sun[2])); sun.intensity = c.night ? .35 : c.sun[3] * .85;
+  hemi.intensity = c.night ? .5 : .45; hemi.color.copy(W.lin(c.night ? '#6d76b8' : c.sky[0])); hemi.groundColor.copy(W.lin(c.ground));
+  R.toneMappingExposure = c.night ? 1.25 : 1; fill.intensity = c.night ? 1.6 : 0;
   road.paint(c.road); walkM.color.copy(W.lin(c.side)); groundM.color.copy(W.lin(c.ground));
+  roadM.roughness = c.night ? .55 : 1; roadM.envMapIntensity = c.night ? 1.6 : 1;
   sea.visible = sand.visible = !!c.sea; if (c.sea){ sea.position.set(c.sea * 109, -.01, -210); sand.position.set(c.sea * 8.3, .005, -210); }
   // buildings, lamps and palms: clear and lay out the new street up to the horizon
-  buildings.forEach(b => { b.o.visible = false; b.free = true; }); lamps.forEach(l => { l.o.visible = false; l.free = true; }); palms.forEach(p => { p.o.visible = false; p.free = true; });
+  buildings.forEach(b => { b.o.visible = false; b.free = true; }); lamps.forEach(l => { l.o.visible = false; l.free = true; }); palms.concat(trees).forEach(p => { p.o.visible = false; p.free = true; });
   bS = [travel - 12, travel - 12]; lampS = travel - 10; palmS = travel - 6;
   Object.values(landmarks).forEach(l => { l.visible = false; });
   if (!landmarks[code]){ landmarks[code] = W.landmark(code); scene.add(landmarks[code]); }
@@ -186,8 +252,9 @@ function fillStreet(){
   });
   while (lampS < travel + 240){ const l = lamps.find(x => x.free); if (!l) break; const side = (Math.round(lampS / 26) % 2) ? 1 : -1;
     l.free = false; l.o.visible = true; l.s = lampS; l.x = side * 4.6; l.o.rotation.y = side > 0 ? 0 : Math.PI;
-    l.o.userData.bulb.material.emissiveIntensity = c.night ? 1.2 : 0; lampS += 26; }
-  if (c.palms) while (palmS < travel + 240){ const p = palms.find(x => x.free); if (!p) break; const side = (Math.round(palmS / 17) % 2) ? -1 : 1;
+    l.o.userData.bulb.material.emissiveIntensity = c.night ? 4 : 0; l.o.userData.pool.visible = !!c.night; lampS += 26; }
+  const flora = c.palms ? palms : c.trees ? trees : null;
+  if (flora) while (palmS < travel + 240){ const p = flora.find(x => x.free); if (!p) break; const side = (Math.round(palmS / 17) % 2) ? -1 : 1;
     p.free = false; p.o.visible = true; p.s = palmS; p.x = side * (c.sea === side ? 7 + rnd() * 3 : 5.4); p.o.rotation.y = rnd() * 6; palmS += 17; }
 }
 
@@ -401,13 +468,14 @@ function step(dt){
 /* place everything in the world relative to the suitcase (which stays at z = 0) */
 function render(){
   const z = s => -(s - travel);
-  road.tex.offset.y = travel / 14;
+  road.tex.offset.y = travel / 14; paveTex.offset.y = travel / (460 / 110);
+  skyMesh.userData.u.uTime.value = clock;
   for (const o of objs){ if (o.dead) continue; const x = o.mag ? o.mx : LX[o.lane];
     o.o.position.set(x, o.y, z(o.s));
     if (o.kind === 'coin') o.o.rotation.y = clock * 4 + o.s; else if (POW[o.kind]) o.o.position.y = o.y + Math.sin(clock * 3 + o.s) * .15; }
   for (const b of buildings) if (!b.free){ if (b.s < travel - 20){ b.free = true; b.o.visible = false; continue; } b.o.position.set(b.x, 0, z(b.s)); }
   for (const l of lamps) if (!l.free){ if (l.s < travel - 10){ l.free = true; l.o.visible = false; continue; } l.o.position.set(l.x, 0, z(l.s)); }
-  for (const p of palms) if (!p.free){ if (p.s < travel - 10){ p.free = true; p.o.visible = false; continue; } p.o.position.set(p.x, 0, z(p.s)); }
+  for (const p of palms.concat(trees)) if (!p.free){ if (p.s < travel - 10){ p.free = true; p.o.visible = false; continue; } p.o.position.set(p.x, 0, z(p.s)); }
   const lm = landmarks[city];
   if (lm){ if (lm.userData.s < travel - 60) lm.userData.s += 300; lm.position.set(lm.userData.x, 0, z(lm.userData.s));
     if (lm.userData.spin) lm.userData.spin.rotation.z = clock * .8; }
@@ -498,14 +566,20 @@ document.querySelectorAll('.rp-sheet').forEach(s => s.addEventListener('click', 
 function muteIcon(){ document.querySelectorAll('[data-act="mute"]').forEach(b => { b.setAttribute('aria-pressed', save.muted ? 'true' : 'false'); b.querySelector('use').setAttribute('href', save.muted ? '#i-off' : '#i-on'); }); }
 
 /* ---------------- Size and loop ---------------- */
-function resize(){ const w = stage.clientWidth, h = stage.clientHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.fov = cam.aspect < .7 ? 72 : cam.aspect < 1.1 ? 64 : 56; cam.updateProjectionMatrix(); }
+function resize(){ const w = stage.clientWidth, h = stage.clientHeight; R.setSize(w, h, false); FX.size(w, h); cam.aspect = w / h; cam.fov = cam.aspect < .7 ? 72 : cam.aspect < 1.1 ? 64 : 56; cam.updateProjectionMatrix(); }
 new ResizeObserver(resize).observe(stage);
 let last = performance.now();
+// watch the frame time while playing; a slow phone gets lighter graphics instead of a choppy game
+let perfT = 0, perfN = 0, perfSum = 0;
+function perf(dt){ if (HQ || state !== 'play' || quality === 0) return; perfT += dt; perfN++; perfSum += dt;
+  if (perfT > 2.5){ const avg = perfSum / perfN; perfT = perfN = perfSum = 0; if (avg > .024) setQuality(quality - 1); } }
 function loop(now){
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   if (state !== 'pause' && state !== 'boot') step(state === 'trans' ? 0 : dt);
   if (state === 'trans'){ clock += dt; }
-  if (state !== 'boot'){ render(); if (state === 'play') hud(); R.render(scene, cam); }
+  if (state !== 'boot'){ render(); if (state === 'play') hud();
+    if (quality === 2) FX.render(!!W.CITIES[city].night); else { R.setRenderTarget(null); R.render(scene, cam); }
+    perf(dt); }
   requestAnimationFrame(loop);
 }
 function boot(){
