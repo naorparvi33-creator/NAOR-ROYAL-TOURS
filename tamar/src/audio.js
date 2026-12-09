@@ -59,38 +59,72 @@ function pad(midi, t, dur, vol = 0.028) {
   lp.connect(g); out(g, 0.8);
 }
 // an original gentle lullaby (C major), 8 bars of 4 beats, beat = 0.6s
-const B = 0.6;
-const MEL = [ // [beat, midi]
-  [0, 76], [1, 79], [2, 84], [3, 83], [4, 79], [6, 76],
-  [8, 77], [9, 81], [10, 86], [11, 84], [12, 81], [14, 77],
-  [16, 76], [17, 79], [18, 84], [19, 88], [20, 86], [21, 84], [22, 83], [23, 81],
-  [24, 79], [25, 76], [26, 77], [27, 74], [28, 72], [30, 79], [31, 84]
+// a bouncy, happy original tune: ukulele-style strums, bass, light drums, glockenspiel melody
+const BPM = 118, BEAT = 60 / BPM, E8 = BEAT / 2, SWING = 0.045;
+const CHORDS = [[60, 64, 67, 72], [57, 60, 64, 69], [57, 60, 65, 69], [59, 62, 67, 71]]; // C Am F G
+const ROOTS = [36, 45, 41, 43];
+const MELO = [ // per bar: [eighth, midi]
+  [[0, 76], [1, 79], [3, 81], [4, 79], [6, 76]],
+  [[0, 72], [1, 76], [3, 74], [4, 72], [6, 69]],
+  [[0, 77], [1, 81], [3, 84], [4, 81], [6, 79]],
+  [[0, 79], [2, 77], [3, 76], [4, 74], [6, 71], [7, 74]],
+  [[0, 76], [1, 79], [3, 84], [4, 83], [5, 81], [6, 79]],
+  [[0, 81], [2, 79], [3, 76], [4, 72], [6, 76]],
+  [[0, 77], [1, 76], [2, 74], [3, 72], [4, 74], [6, 77]],
+  [[0, 79], [2, 74], [4, 71], [5, 74], [6, 72]]
 ];
-const CH = [[48, 55, 64], [53, 57, 65], [48, 55, 64], [55, 59, 62], [57, 60, 64], [53, 57, 60], [48, 52, 55], [43, 55, 59]];
-function scheduleLoop(t0) {
-  MEL.forEach(([b, m]) => tine(m, t0 + b * B, 0.11));
-  CH.forEach((c, i) => {
-    c.forEach(m => pad(m, t0 + i * 4 * B, 4 * B));
-    [0, 1, 2, 1].forEach((k, j) => tine(c[k] + 12, t0 + (i * 4 + j) * B + B * 0.5, 0.035, 1.4));
-  });
+const STRUM = [[0, 1], [2, 1], [3, -1], [5, -1], [6, 1], [7, -1]]; // eighths, down/up
+function pluck(midi, t, vol) {
+  const o = ac.createOscillator(), o2 = ac.createOscillator(), lp = ac.createBiquadFilter(), g = ac.createGain();
+  o.type = 'triangle'; o2.type = 'square'; o.frequency.value = o2.frequency.value = hz(midi); o2.detune.value = 4;
+  const g2 = ac.createGain(); g2.gain.value = 0.18;
+  lp.type = 'lowpass'; lp.frequency.setValueAtTime(3200, t); lp.frequency.exponentialRampToValueAtTime(700, t + 0.25);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.34);
+  o.connect(lp); o2.connect(g2).connect(lp); lp.connect(g); out(g, 0.25);
+  o.start(t); o2.start(t); o.stop(t + 0.38); o2.stop(t + 0.38);
 }
-// notes are scheduled a second ahead, a few at a time, so there is never a big burst of work
+function bass(midi, t) {
+  const o = ac.createOscillator(), g = ac.createGain(), lp = ac.createBiquadFilter(); o.type = 'triangle'; o.frequency.value = hz(midi);
+  lp.type = 'lowpass'; lp.frequency.value = 500;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.2, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + BEAT * 0.9);
+  o.connect(lp).connect(g); out(g, 0.05); o.start(t); o.stop(t + BEAT);
+}
+function kick(t) {
+  const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine';
+  o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.12);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.32, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+  o.connect(g); out(g, 0.02); o.start(t); o.stop(t + 0.25);
+}
+function clap(t) {
+  const n = noise(0.2), bp = ac.createBiquadFilter(), g = ac.createGain(); bp.type = 'bandpass'; bp.frequency.value = 1700; bp.Q.value = 0.9;
+  g.gain.setValueAtTime(0.0001, t);
+  [0, 0.012, 0.024].forEach(d => { g.gain.exponentialRampToValueAtTime(0.13, t + d + 0.002); g.gain.exponentialRampToValueAtTime(0.03, t + d + 0.01); });
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+  n.connect(bp).connect(g); out(g, 0.3); n.start(t);
+}
+function shaker(t, vol) {
+  const n = noise(0.06), hp = ac.createBiquadFilter(), g = ac.createGain(); hp.type = 'highpass'; hp.frequency.value = 6500;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.055);
+  n.connect(hp).connect(g); out(g, 0.1); n.start(t);
+}
+function scheduleBar(bar, t0) { // bar counts up forever; the first 2 bars are a light intro
+  const b8 = bar % 8, ch = CHORDS[b8 % 4], intro = bar < 2;
+  const at = e => t0 + e * E8 + (e % 2 ? SWING : 0);
+  STRUM.forEach(([e, dir]) => { const notes = dir > 0 ? ch : ch.slice().reverse(); notes.forEach((m, i) => pluck(m, at(e) + i * 0.012, (e === 0 ? 0.06 : 0.042) * (dir > 0 ? 1 : 0.8))); });
+  if (!intro) {
+    bass(ROOTS[b8 % 4], at(0)); bass(ROOTS[b8 % 4] + 7, at(4)); if (b8 % 2) bass(ROOTS[b8 % 4] + 12, at(6));
+    kick(at(0)); kick(at(4)); if (b8 === 3 || b8 === 7) kick(at(7));
+    clap(at(2)); clap(at(6));
+    for (let e = 0; e < 8; e++) shaker(at(e), e % 2 ? 0.045 : 0.025);
+    MELO[b8].forEach(([e, m]) => tine(m, at(e), 0.085, 0.9));
+  }
+}
 export function startMusic() {
   if (!ac || loopTimer) return;
-  const EV = [];
-  MEL.forEach(([b, m]) => EV.push([b * B, 0, m]));
-  CH.forEach((c, i) => { c.forEach(m => EV.push([i * 4 * B, 1, m])); [0, 1, 2, 1].forEach((k, j) => EV.push([(i * 4 + j) * B + B * 0.5, 2, c[k] + 12])); });
-  EV.sort((a, b) => a[0] - b[0]);
-  const L = 32 * B; let t0 = ac.currentTime + 0.2, idx = 0;
+  const BAR = BEAT * 4; let bar = 0, t0 = ac.currentTime + 0.15;
   const pump = () => {
-    const horizon = ac.currentTime + 1.2;
-    for (;;) {
-      if (idx >= EV.length) { idx = 0; t0 += L; }
-      const [b, kind, m] = EV[idx], at = t0 + b; if (at > horizon) break;
-      if (at > ac.currentTime - 0.02) { if (kind === 0) tine(m, at, 0.11); else if (kind === 1) pad(m, at, 4 * B); else tine(m, at, 0.035, 1.4); }
-      idx++;
-    }
-    loopTimer = setTimeout(pump, 250);
+    while (t0 < ac.currentTime + 1.0) { if (t0 > ac.currentTime - 0.05) scheduleBar(bar, t0); bar++; t0 += BAR; }
+    loopTimer = setTimeout(pump, 200);
   };
   pump();
 }
