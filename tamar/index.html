@@ -2,322 +2,92 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>לתמר</title>
-<meta name="claude:search" content="An animated love-note page: a big cute teddy bear bounces into a pink sky, lets go of a giant red heart balloon that floats up and grows, and a speech bubble pops up with a Hebrew compliment. Tap the bear for more hearts or press replay to watch again. Like an animated greeting card or a valentine.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Secular+One&family=Varela+Round&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>יש לך הפתעה</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#f2c7b0">
+<meta property="og:title" content="תמר, יש לך הפתעה">
+<meta property="og:description" content="לחצי לפתוח">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://rawcdn.githack.com/naorparvi33-creator/naor-royal-tours/532897eed1622acd179395cad7f846e634c71521/site/tamar/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="fonts/secular-one-hebrew-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-/* VOICE: tender, playful, one sweet moment
-   IDEA: a pop-up greeting card that comes alive
-   PICTURE: a plush teddy on a rose hill, a giant heart balloon rising into the sky
-   COLOUR and TYPE: blush sky, warm honey-brown bear, one deep red heart; Secular One + Varela Round
-   LAYOUT: one full screen, heart high, bubble in the middle, bear on the hill */
-:root{color-scheme:light dark;
- --sky1:light-dark(#ffc9dc,#1e0a19);--sky2:light-dark(#ffe6ef,#4a1734);--sky3:light-dark(#fff6f9,#6e2447);
- --hill:light-dark(#ff9fbd,#3a0f2b);--hill2:light-dark(#ffbfd2,#541a3d);
- --ink:#3b1626;--cloud:light-dark(#ffffff,#8a4a6a);--cloudop:light-dark(.95,.35);--star:light-dark(0,1)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;overflow:hidden}
-body{font:16px/1.4 "Varela Round",system-ui,sans-serif;color:var(--ink);background:var(--sky1);-webkit-tap-highlight-color:transparent}
-.stage{position:fixed;inset:0;overflow:hidden;background:linear-gradient(180deg,var(--sky1) 0%,var(--sky2) 55%,var(--sky3) 100%)}
-.stars{position:absolute;inset:0 0 40% 0;opacity:var(--star);background-image:
- radial-gradient(1.5px 1.5px at 12% 18%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 28% 8%,#fff 50%,transparent 51%),
- radial-gradient(1.5px 1.5px at 44% 26%,#ffd9e6 50%,transparent 51%),radial-gradient(1px 1px at 63% 12%,#fff 50%,transparent 51%),
- radial-gradient(2px 2px at 80% 22%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 90% 6%,#fff 50%,transparent 51%),
- radial-gradient(1px 1px at 6% 40%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 72% 44%,#ffd9e6 50%,transparent 51%),
- radial-gradient(1px 1px at 52% 4%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 35% 42%,#fff 50%,transparent 51%)}
-.cloud{position:absolute;width:150px;height:46px;background:var(--cloud);opacity:var(--cloudop);border-radius:46px;filter:blur(.3px);animation:drift linear infinite}
-.cloud::before,.cloud::after{content:"";position:absolute;background:inherit;border-radius:50%}
-.cloud::before{width:66px;height:66px;top:-34px;left:22px}.cloud::after{width:84px;height:84px;top:-48px;right:20px}
-.c1{top:14%;animation-duration:70s;animation-delay:-20s}.c2{top:36%;transform:scale(.7);animation-duration:95s;animation-delay:-60s}.c3{top:6%;transform:scale(.55);animation-duration:120s;animation-delay:-5s}
-@keyframes drift{from{left:-220px}to{left:calc(100% + 60px)}}
-.hill{position:absolute;left:0;right:0;bottom:0;width:100%;height:20svh;display:block}
-.bear{position:absolute;width:min(66vw,42svh);left:calc(50% - min(33vw,21svh));bottom:4svh;opacity:0;cursor:pointer;transform-origin:50% 100%;z-index:3}
-.bear svg{display:block;width:100%;height:auto;overflow:visible}
-.shadow{position:absolute;left:50%;bottom:4.2svh;width:min(46vw,30svh);height:3svh;margin-left:calc(min(46vw,30svh) / -2);border-radius:50%;background:radial-gradient(closest-side,rgba(90,20,50,.28),transparent);opacity:0;z-index:2}
-#armL,#eyes,#mouthO{transform-box:view-box}
-#armL{transform-origin:86px 222px}
-#eyes{transform-origin:150px 112px}
-#mouthO{transform-origin:150px 162px;transform:scaleY(0)}
-.balloon{position:absolute;left:0;top:0;opacity:0;transform-origin:50% 30.7%;z-index:4;pointer-events:none}
-.balloon .bob{width:100%;height:100%;transform-origin:50% 30.7%}
-.balloon svg{display:block;width:100%;height:100%;overflow:visible}
-.bubble{position:absolute;left:50%;bottom:0;width:max-content;max-width:min(88vw,440px);translate:-50% 0;background:#fff;color:var(--ink);
- font:clamp(18px,min(5.4vw,3.5svh),32px)/1.2 "Secular One","Varela Round",sans-serif;text-align:center;text-wrap:balance;
- padding:.55em .9em .6em;border-radius:1.1em;box-shadow:0 10px 30px rgba(120,20,60,.22),0 0 0 3px #ffd3e1;opacity:0;transform-origin:50% 115%;z-index:5}
-.bubble::after{content:"";position:absolute;left:52%;bottom:-17px;width:26px;height:26px;background:#fff;border-radius:3px 0 6px 0;transform:rotate(45deg) skew(8deg,8deg);box-shadow:3px 3px 0 0 #ffd3e1}
-.bubble .w{display:inline-block;opacity:0}
-.bubble .name{color:#e8174a}
-.fx{position:absolute;pointer-events:none;z-index:4;will-change:transform,opacity}
-.fx svg{display:block;width:100%;height:100%}
-.again{position:absolute;left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));z-index:6;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:0;border-radius:22px;
- background:rgba(255,255,255,.78);color:#b3123f;font:15px "Varela Round",sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(120,20,60,.18);opacity:0;transition:opacity .6s,transform .2s;backdrop-filter:blur(6px)}
-.again.on{opacity:1}.again:hover{transform:translateY(-2px)}.again:focus-visible{outline:3px solid #e8174a;outline-offset:3px}
-.again svg{width:18px;height:18px}
-@media (prefers-reduced-motion:reduce){.cloud{animation:none}}
+@font-face{font-family:"Secular One";font-display:swap;src:url(fonts/secular-one-hebrew-400-normal.woff2) format("woff2");unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:"Secular One";font-display:swap;src:url(fonts/secular-one-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:"Varela Round";font-display:swap;src:url(fonts/varela-round-hebrew-400-normal.woff2) format("woff2");unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:"Varela Round";font-display:swap;src:url(fonts/varela-round-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#f2c7b0;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+body{font-family:"Varela Round",system-ui,sans-serif;color:#3b1626}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+
+/* speech bubble */
+.bubble{position:fixed;left:0;top:0;z-index:3;pointer-events:none;will-change:transform}
+.bubble .in{position:absolute;left:0;bottom:22px;transform:translateX(-50%) scale(.2);transform-origin:50% 120%;opacity:0;
+ width:max-content;max-width:min(86vw,460px);padding:.5em .9em .55em;border-radius:1.05em;background:rgba(255,255,255,.94);
+ font:clamp(19px,min(5.4vw,3.5svh),34px)/1.22 "Secular One","Varela Round",sans-serif;text-align:center;text-wrap:balance;
+ box-shadow:0 14px 40px rgba(110,25,50,.28),0 2px 0 rgba(255,255,255,.9) inset;transition:transform .55s cubic-bezier(.3,1.5,.5,1),opacity .25s}
+.bubble .in::after{content:"";position:absolute;left:50%;bottom:-13px;width:28px;height:28px;margin-left:-14px;background:inherit;border-radius:4px;transform:rotate(45deg);box-shadow:8px 8px 16px rgba(110,25,50,.12)}
+.bubble.on .in{opacity:1;transform:translateX(-50%) scale(1)}
+.bubble .w{display:inline-block;opacity:0;transform:translateY(.45em) scale(.6);transition:transform .42s cubic-bezier(.3,1.7,.5,1),opacity .2s}
+.bubble .w.on{opacity:1;transform:none}
+.bubble .name{color:#e0103c}
+
+/* intro card */
+.intro{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:24px;background:rgba(255,226,214,.28);backdrop-filter:blur(14px) saturate(1.1);-webkit-backdrop-filter:blur(14px) saturate(1.1);transition:opacity .9s ease,visibility .9s}
+.intro.off{opacity:0;visibility:hidden}
+.card{text-align:center;padding:34px 30px 30px;border-radius:28px;background:rgba(255,255,255,.62);box-shadow:0 30px 80px rgba(110,25,50,.25),0 1px 0 rgba(255,255,255,.9) inset;width:min(88vw,380px);transform:translateY(10px);opacity:0;transition:transform .9s cubic-bezier(.2,.9,.3,1),opacity .9s}
+.ready .card{transform:none;opacity:1}
+.card svg{width:86px;height:86px;display:block;margin:0 auto 12px;filter:drop-shadow(0 10px 16px rgba(200,10,60,.35));animation:beat 1.6s ease-in-out infinite}
+@keyframes beat{0%,100%{transform:scale(1)}12%{transform:scale(1.12)}24%{transform:scale(.98)}36%{transform:scale(1.07)}50%{transform:scale(1)}}
+.card h1{margin:0 0 6px;font:400 clamp(30px,8.4vw,42px)/1.1 "Secular One",sans-serif;color:#b90d36}
+.card p{margin:0 0 22px;font-size:17px;color:#6b3346}
+.go{min-height:54px;min-width:190px;padding:0 28px;border:0;border-radius:27px;cursor:pointer;font:400 21px "Secular One",sans-serif;color:#fff;
+ background:linear-gradient(180deg,#ff4a76,#d90f3d);box-shadow:0 12px 26px rgba(217,15,61,.38),0 1px 0 rgba(255,255,255,.5) inset;transition:transform .2s,box-shadow .2s}
+.go:hover{transform:translateY(-2px)}.go:active{transform:scale(.97)}
+.go:disabled{opacity:.7;cursor:default}
+.go:focus-visible,.pill:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.small{margin-top:14px;font-size:13px;color:#8a5566}
+
+/* controls */
+.pill{position:fixed;z-index:4;bottom:max(16px,env(safe-area-inset-bottom));min-height:46px;border:0;border-radius:23px;cursor:pointer;display:flex;align-items:center;gap:8px;padding:0 16px;
+ background:rgba(255,255,255,.72);color:#b30f3a;font:16px "Varela Round",sans-serif;box-shadow:0 6px 18px rgba(90,20,40,.2);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+ opacity:0;visibility:hidden;transition:opacity .6s,visibility .6s,transform .2s}
+.pill.on{opacity:1;visibility:visible}
+.pill svg{width:20px;height:20px}
+#again{left:max(16px,env(safe-area-inset-left))}
+#snd{right:max(16px,env(safe-area-inset-right));width:46px;padding:0;justify-content:center}
+#snd .off{display:none}#snd.muted .off{display:block}#snd.muted .on{display:none}
+noscript{position:fixed;inset:0;display:grid;place-items:center;font:20px "Secular One",sans-serif;color:#b90d36}
 </style>
 </head>
 <body>
-<div class="stage" id="stage">
-  <div class="stars"></div>
-  <div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div>
-  <svg class="hill" viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true">
-    <path d="M0 90 C 200 30, 380 120, 560 70 S 880 40, 1000 80 L1000 200 L0 200Z" fill="var(--hill2)"/>
-    <path d="M0 130 C 180 80, 420 150, 620 110 S 900 90, 1000 120 L1000 200 L0 200Z" fill="var(--hill)"/>
-  </svg>
-  <div class="shadow" id="shadow"></div>
+<canvas id="c" aria-label="דובי חמוד באחו פורח משחרר בלון לב ענק לשמיים"></canvas>
 
-  <div class="balloon" id="balloon" aria-hidden="true"><div class="bob" id="bob">
-    <svg viewBox="0 0 200 300">
-      <defs>
-        <radialGradient id="hg" cx="35%" cy="28%" r="80%">
-          <stop offset="0" stop-color="#ff7d9c"/><stop offset=".5" stop-color="#ec1c50"/><stop offset="1" stop-color="#a80a36"/>
-        </radialGradient>
-      </defs>
-      <path id="str" d="M100 190 C 112 222, 138 250, 150 300" fill="none" stroke="#9b5a6c" stroke-width="2.4" stroke-linecap="round"/>
-      <path d="M94 190 L100 178 L106 190Z" fill="#b80d3a"/>
-      <path d="M100 180 C 40 135, 4 100, 4 58 C 4 26, 28 4, 58 4 C 78 4, 94 15, 100 30 C 106 15, 122 4, 142 4 C 172 4, 196 26, 196 58 C 196 100, 160 135, 100 180 Z" fill="url(#hg)"/>
-      <ellipse cx="56" cy="44" rx="22" ry="11" transform="rotate(-38 56 44)" fill="#fff" opacity=".5"/>
-      <circle cx="40" cy="70" r="5" fill="#fff" opacity=".45"/>
-      <text id="hname" x="100" y="106" text-anchor="middle" font-size="46" font-family="Secular One, sans-serif" fill="#fff" opacity="0" direction="rtl">תמר</text>
-    </svg>
-  </div></div>
+<div class="bubble" id="bubbleWrap"><div class="in" id="bubble" role="status"></div></div>
 
-  <div class="bear" id="bear" role="img" aria-label="דובי חמוד">
-    <div class="bubble" id="bubble" role="status"></div>
-    <svg viewBox="0 0 300 340">
-      <defs>
-        <radialGradient id="fur" cx="42%" cy="35%" r="70%"><stop offset="0" stop-color="#d9a06c"/><stop offset=".65" stop-color="#b97a48"/><stop offset="1" stop-color="#8f5730"/></radialGradient>
-        <radialGradient id="furH" cx="40%" cy="32%" r="68%"><stop offset="0" stop-color="#e0aa76"/><stop offset=".7" stop-color="#bf804d"/><stop offset="1" stop-color="#93592f"/></radialGradient>
-        <radialGradient id="light" cx="45%" cy="35%" r="70%"><stop offset="0" stop-color="#fbe6cf"/><stop offset="1" stop-color="#e7bf95"/></radialGradient>
-      </defs>
-      <!-- ears -->
-      <circle cx="84" cy="52" r="33" fill="url(#fur)"/><circle cx="84" cy="54" r="18" fill="#f3b2a4"/>
-      <circle cx="216" cy="52" r="33" fill="url(#fur)"/><circle cx="216" cy="54" r="18" fill="#f3b2a4"/>
-      <!-- body -->
-      <ellipse cx="150" cy="262" rx="94" ry="76" fill="url(#fur)"/>
-      <ellipse cx="150" cy="274" rx="58" ry="50" fill="url(#light)"/>
-      <path d="M150 292 C 132 280, 126 270, 132 262 C 137 256, 146 258, 150 264 C 154 258, 163 256, 168 262 C 174 270, 168 280, 150 292Z" fill="#ff7a98" opacity=".85"/>
-      <!-- resting arm -->
-      <ellipse cx="230" cy="262" rx="26" ry="44" transform="rotate(-24 230 262)" fill="url(#fur)"/>
-      <ellipse cx="222" cy="296" rx="17" ry="14" fill="url(#light)"/>
-      <!-- feet -->
-      <ellipse cx="96" cy="320" rx="40" ry="22" fill="url(#fur)"/><ellipse cx="96" cy="322" rx="22" ry="13" fill="url(#light)"/>
-      <ellipse cx="204" cy="320" rx="40" ry="22" fill="url(#fur)"/><ellipse cx="204" cy="322" rx="22" ry="13" fill="url(#light)"/>
-      <!-- raised arm -->
-      <g id="armL">
-        <ellipse cx="62" cy="178" rx="24" ry="52" transform="rotate(-28 62 178)" fill="url(#fur)"/>
-        <circle cx="40" cy="136" r="19" fill="url(#light)"/>
-      </g>
-      <!-- head -->
-      <circle cx="150" cy="120" r="85" fill="url(#furH)"/>
-      <ellipse cx="150" cy="152" rx="45" ry="35" fill="url(#light)"/>
-      <ellipse cx="102" cy="146" rx="16" ry="10" fill="#ff8fa8" opacity=".6"/>
-      <ellipse cx="198" cy="146" rx="16" ry="10" fill="#ff8fa8" opacity=".6"/>
-      <g id="eyes">
-        <ellipse cx="118" cy="112" rx="10.5" ry="12.5" fill="#2a1710"/><circle cx="121.5" cy="107" r="3.8" fill="#fff"/><circle cx="115" cy="117" r="1.6" fill="#fff" opacity=".8"/>
-        <ellipse cx="182" cy="112" rx="10.5" ry="12.5" fill="#2a1710"/><circle cx="185.5" cy="107" r="3.8" fill="#fff"/><circle cx="179" cy="117" r="1.6" fill="#fff" opacity=".8"/>
-      </g>
-      <path d="M108 92 q10 -7 20 -2 M172 90 q10 -5 20 2" stroke="#7a4524" stroke-width="3" fill="none" stroke-linecap="round" opacity=".7"/>
-      <ellipse cx="150" cy="138" rx="15" ry="11" fill="#3a2016"/><ellipse cx="145" cy="134" rx="5" ry="3" fill="#fff" opacity=".55"/>
-      <path d="M150 149 v8 M134 158 q8 9 16 1 q8 8 16 -1" stroke="#3a2016" stroke-width="3" fill="none" stroke-linecap="round"/>
-      <g id="mouthO"><ellipse cx="150" cy="166" rx="10" ry="9" fill="#7a2030"/><ellipse cx="150" cy="170" rx="6" ry="4" fill="#ff7a8e"/></g>
-    </svg>
+<div class="intro" id="intro">
+  <div class="card">
+    <svg viewBox="0 0 200 190" aria-hidden="true"><defs><linearGradient id="hg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5c86"/><stop offset="1" stop-color="#d40c3c"/></linearGradient></defs><path d="M100 180 C 40 135, 4 100, 4 58 C 4 26, 28 4, 58 4 C 78 4, 94 15, 100 30 C 106 15, 122 4, 142 4 C 172 4, 196 26, 196 58 C 196 100, 160 135, 100 180 Z" fill="url(#hg)"/><ellipse cx="56" cy="44" rx="20" ry="10" transform="rotate(-38 56 44)" fill="#fff" opacity=".45"/></svg>
+    <h1>תמר, יש לך הפתעה</h1>
+    <p>מישהו מאוד מיוחד שלח לך משהו</p>
+    <button class="go" id="go" type="button" disabled><span>רגע...</span></button>
+    <div class="small">כדאי להגביר את הצליל</div>
   </div>
-
-  <button class="again" id="again" type="button" aria-label="להפעיל שוב">
-    <svg viewBox="0 0 200 190" aria-hidden="true"><path d="M100 180 C 40 135, 4 100, 4 58 C 4 26, 28 4, 58 4 C 78 4, 94 15, 100 30 C 106 15, 122 4, 142 4 C 172 4, 196 26, 196 58 C 196 100, 160 135, 100 180 Z" fill="#e8174a"/></svg>
-    עוד פעם
-  </button>
 </div>
 
-<script>
-{
-const MSG = 'את האישה הכי מיוחדת בעולם, תמר!';
-const $ = id => document.getElementById(id);
-const stage = $('stage'), bear = $('bear'), balloon = $('balloon'), bob = $('bob'), bubble = $('bubble'),
-      arm = $('armL'), eyes = $('eyes'), mouth = $('mouthO'), str = $('str'), hname = $('hname'), again = $('again'), shadow = $('shadow');
-const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const HEART = '<svg viewBox="0 0 200 190"><path d="M100 180 C 40 135, 4 100, 4 58 C 4 26, 28 4, 58 4 C 78 4, 94 15, 100 30 C 106 15, 122 4, 142 4 C 172 4, 196 26, 196 58 C 196 100, 160 135, 100 180 Z" fill="currentColor"/></svg>';
-const COLORS = ['#e8174a', '#ff5c85', '#ff8fab', '#ffffff', '#ff3d6e'];
-
-bubble.innerHTML = MSG.split(' ').map((w, i, a) =>
-  `<span class="w${i === a.length - 1 ? ' name' : ''}">${w}</span>`).join(' ');
-const words = [...bubble.querySelectorAll('.w')];
-
-let anims = [], timers = [], bgTimer = null, blinkTimer = null, done = false, g = {};
-
-function geo() {
-  const W = innerWidth, H = innerHeight;
-  const bx = bear.offsetLeft, by = bear.offsetTop, bW = bear.offsetWidth, k = bW / 300;
-  const pawX = bx + 40 * k, pawY = by + 124 * k;
-  const bw = bW * 0.46, bh = bw * 1.5;
-  const left = pawX - 0.75 * bw, top = pawY - bh;
-  const T = Math.min(W * 0.66, H * 0.30);
-  const s = T / (bw * 0.96);
-  const cx0 = left + 0.5 * bw, cy0 = top + 0.307 * bh;
-  const cy1 = Math.max(H * 0.175, T * 0.48 + 12);
-  g = { W, H, bx, by, bW, k, bw, bh, left, top, s, dx: W / 2 - cx0, dy: cy1 - cy0, cx1: W / 2, cy1, T };
-  Object.assign(balloon.style, { width: bw + 'px', height: bh + 'px', left: left + 'px', top: top + 'px' });
-  bubble.style.bottom = (bear.offsetHeight - 16 * k + 10) + 'px';
-}
-
-const A = (el, kf, o) => { const a = el.animate(kf, Object.assign({ fill: 'forwards', easing: 'ease-out' }, o)); anims.push(a); return a; };
-const at = (ms, fn) => timers.push(setTimeout(fn, ms));
-
-function clear() {
-  anims.forEach(a => a.cancel()); anims = [];
-  timers.forEach(clearTimeout); timers = [];
-  clearInterval(bgTimer); clearInterval(blinkTimer);
-  document.querySelectorAll('.fx').forEach(n => n.remove());
-  again.classList.remove('on'); done = false;
-}
-
-function spawn(x, y, size, color) {
-  const d = document.createElement('div');
-  d.className = 'fx';
-  d.style.cssText = `left:${x - size / 2}px;top:${y - size / 2}px;width:${size}px;height:${size}px;color:${color}`;
-  d.innerHTML = HEART; stage.appendChild(d); return d;
-}
-
-function burst(x, y, n, spread) {
-  for (let i = 0; i < n; i++) {
-    const ang = (i / n) * Math.PI * 2 + Math.random() * .4, dist = spread * (.6 + Math.random() * .6);
-    const sz = 12 + Math.random() * 18, d = spawn(x, y, sz, COLORS[i % COLORS.length]);
-    const a = d.animate([
-      { transform: 'translate(0,0) scale(.2) rotate(0deg)', opacity: 1 },
-      { transform: `translate(${Math.cos(ang) * dist}px,${Math.sin(ang) * dist}px) scale(1) rotate(${(Math.random() - .5) * 60}deg)`, opacity: 1, offset: .7 },
-      { transform: `translate(${Math.cos(ang) * dist * 1.15}px,${Math.sin(ang) * dist * 1.15 + 30}px) scale(.8)`, opacity: 0 }
-    ], { duration: 1300 + Math.random() * 500, easing: 'cubic-bezier(.2,.7,.3,1)' });
-    a.onfinish = () => d.remove();
-  }
-}
-
-function floater() {
-  if (document.querySelectorAll('.fx.f').length > 16) return;
-  const sz = 14 + Math.random() * 22, x = Math.random() * g.W, d = spawn(x, g.H + 30, sz, COLORS[Math.floor(Math.random() * 3)]);
-  d.classList.add('f'); d.style.opacity = .8; d.style.zIndex = 1;
-  const sway = (Math.random() - .5) * 120;
-  const a = d.animate([
-    { transform: 'translate(0,0)', opacity: 0 },
-    { transform: `translate(${sway * .5}px,${-g.H * .35}px) rotate(${sway / 6}deg)`, opacity: .85, offset: .3 },
-    { transform: `translate(${-sway * .3}px,${-g.H * .75}px) rotate(${-sway / 6}deg)`, opacity: .7, offset: .7 },
-    { transform: `translate(${sway}px,${-g.H - 80}px)`, opacity: 0 }
-  ], { duration: 7000 + Math.random() * 4000, easing: 'linear' });
-  a.onfinish = () => d.remove();
-}
-
-function blink() { eyes.animate([{ transform: 'scaleY(1)' }, { transform: 'scaleY(.08)' }, { transform: 'scaleY(1)' }], { duration: 220 }); }
-
-function talk() {
-  A(mouth, [{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }, { transform: 'scaleY(.3)' }, { transform: 'scaleY(1)' }, { transform: 'scaleY(.4)' }, { transform: 'scaleY(1)' }, { transform: 'scaleY(0)' }], { duration: 1500, fill: 'none' });
-}
-
-function idle() {
-  done = true; again.classList.add('on');
-  A(bob, [{ transform: 'translateY(0) scale(1)' }, { transform: 'translateY(-1.5%) scale(1.045)', offset: .15 }, { transform: 'translateY(-3%) scale(1)', offset: .3 }, { transform: 'translateY(-1%) scale(1.03)', offset: .45 }, { transform: 'translateY(0) scale(1)' }],
-    { duration: 2600, iterations: Infinity, easing: 'ease-in-out', fill: 'none' });
-  A(arm, [{ transform: 'rotate(0)' }, { transform: 'rotate(-8deg)' }, { transform: 'rotate(0)' }], { duration: 3000, iterations: Infinity, easing: 'ease-in-out', fill: 'none' });
-  bgTimer = setInterval(floater, 650);
-}
-
-function finalState() {
-  geo();
-  bear.style.opacity = 1; shadow.style.opacity = 1;
-  A(balloon, [{ opacity: 1, transform: `translate(${g.dx}px,${g.dy}px) scale(${g.s})` }], { duration: 1 });
-  str.style.opacity = 0; hname.setAttribute('opacity', 1);
-  A(bubble, [{ opacity: 1, transform: 'scale(1)' }], { duration: 1 });
-  words.forEach(w => w.style.opacity = 1);
-  if (!reduce) { idle(); blinkTimer = setInterval(blink, 3400); } else { done = true; again.classList.add('on'); }
-}
-
-function play() {
-  clear(); geo();
-  bear.style.opacity = 1; str.style.opacity = 1; hname.setAttribute('opacity', 0);
-  words.forEach(w => w.style.opacity = 0);
-  if (reduce) { finalState(); return; }
-
-  // 1. the bear jumps in
-  A(bear, [
-    { transform: 'translateY(115%) scale(1,1)' },
-    { transform: 'translateY(-10%) scale(.9,1.12)', offset: .5 },
-    { transform: 'translateY(0) scale(1.14,.86)', offset: .68 },
-    { transform: 'translateY(-3%) scale(.96,1.05)', offset: .82 },
-    { transform: 'translateY(0) scale(1,1)' }
-  ], { duration: 1200, delay: 300, easing: 'cubic-bezier(.3,.7,.4,1)', fill: 'backwards' });
-  A(shadow, [{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 500, delay: 900, fill: 'both' });
-  A(balloon, [{ opacity: 0 }], { duration: 1, fill: 'forwards' });
-  A(bubble, [{ opacity: 0 }], { duration: 1, fill: 'forwards' });
-  blinkTimer = setInterval(blink, 3400);
-
-  // 2. a heart balloon pops into his paw
-  at(1550, () => {
-    A(balloon, [
-      { opacity: 1, transform: 'scale(0) rotate(-15deg)' },
-      { opacity: 1, transform: 'scale(1.15) rotate(6deg)', offset: .6 },
-      { opacity: 1, transform: 'scale(1) rotate(0)' }
-    ], { duration: 650, easing: 'cubic-bezier(.3,1.4,.5,1)' });
-    burst(g.left + g.bw * .5, g.top + g.bh * .3, 8, g.bw * .55);
-  });
-  at(2300, () => A(arm, [{ transform: 'rotate(0)' }, { transform: 'rotate(-6deg)' }, { transform: 'rotate(4deg)' }, { transform: 'rotate(0)' }], { duration: 700, easing: 'ease-in-out', fill: 'none' }));
-
-  // 3. he lets go and the heart flies up, growing huge
-  at(3100, () => {
-    const { dx, dy, s } = g;
-    A(balloon, [
-      { opacity: 1, transform: 'translate(0,0) scale(1) rotate(0)' },
-      { opacity: 1, transform: `translate(${dx * .15}px,${dy * .25}px) scale(${1 + (s - 1) * .15}) rotate(-7deg)`, offset: .25 },
-      { opacity: 1, transform: `translate(${dx * .55}px,${dy * .62}px) scale(${1 + (s - 1) * .55}) rotate(6deg)`, offset: .6 },
-      { opacity: 1, transform: `translate(${dx * 1.02}px,${dy * 1.04}px) scale(${s * 1.08}) rotate(-2deg)`, offset: .88 },
-      { opacity: 1, transform: `translate(${dx}px,${dy}px) scale(${s}) rotate(0)` }
-    ], { duration: 2800, easing: 'cubic-bezier(.45,.05,.35,1)' });
-    A(str, [{ opacity: 1 }, { opacity: 1, offset: .2 }, { opacity: 0 }], { duration: 1500 });
-    A(arm, [{ transform: 'rotate(0)' }, { transform: 'rotate(-16deg)' }, { transform: 'rotate(12deg)' }, { transform: 'rotate(-14deg)' }, { transform: 'rotate(10deg)' }, { transform: 'rotate(0)' }], { duration: 1800, easing: 'ease-in-out', fill: 'none' });
-  });
-
-  // 4. it arrives in the sky: burst + her name inside
-  at(5900, () => {
-    burst(g.cx1, g.cy1, 18, g.T * .75);
-    hname.style.transformBox = 'fill-box'; hname.style.transformOrigin = 'center';
-    A(hname, [{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 600, easing: 'cubic-bezier(.3,1.5,.5,1)' });
-  });
-
-  // 5. speech bubble
-  at(6400, () => {
-    A(bubble, [{ opacity: 0, transform: 'scale(.2)' }, { opacity: 1, transform: 'scale(1.08)', offset: .65 }, { opacity: 1, transform: 'scale(1)' }], { duration: 520, easing: 'cubic-bezier(.3,1.4,.5,1)' });
-    words.forEach((w, i) => A(w, [{ opacity: 0, transform: 'translateY(.4em) scale(.7)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: 260 + i * 150, easing: 'cubic-bezier(.3,1.5,.5,1)' }));
-    talk();
-    at(260 + words.length * 150 + 200, () => {
-      const r = words[words.length - 1].getBoundingClientRect();
-      burst(r.left + r.width / 2, r.top + r.height / 2, 10, 70);
-    });
-  });
-  at(8000, idle);
-}
-
-bear.addEventListener('click', () => {
-  if (!g.W) return;
-  bear.animate([{ transform: 'scale(1,1)' }, { transform: 'scale(1.08,.92)' }, { transform: 'scale(.95,1.06)' }, { transform: 'scale(1,1)' }], { duration: 450, easing: 'ease-out', composite: 'add' });
-  burst(g.bx + g.bW / 2, g.by + g.bW * .35, 12, g.bW * .6);
-  blink();
-});
-again.addEventListener('click', play);
-
-let lastW = innerWidth, lastH = innerHeight, rt;
-addEventListener('resize', () => {
-  clearTimeout(rt);
-  rt = setTimeout(() => {
-    if (Math.abs(innerWidth - lastW) < 2 && Math.abs(innerHeight - lastH) < 90) return;
-    lastW = innerWidth; lastH = innerHeight;
-    clear(); finalState();
-  }, 200);
-});
-
-(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => setTimeout(play, 150));
-}
-</script>
+<button class="pill" id="again" type="button">
+  <svg viewBox="0 0 200 190" aria-hidden="true"><path d="M100 180 C 40 135, 4 100, 4 58 C 4 26, 28 4, 58 4 C 78 4, 94 15, 100 30 C 106 15, 122 4, 142 4 C 172 4, 196 26, 196 58 C 196 100, 160 135, 100 180 Z" fill="#e0103c"/></svg>
+  עוד פעם
+</button>
+<button class="pill" id="snd" type="button" aria-label="צליל">
+  <svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="#b30f3a"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" stroke="#b30f3a" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+  <svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="#b30f3a"/><path d="M17 9l5 6M22 9l-5 6" stroke="#b30f3a" stroke-width="2" stroke-linecap="round"/></svg>
+</button>
+<noscript>צריך להפעיל JavaScript כדי לראות את ההפתעה</noscript>
+<script src="app.js" defer></script>
 </body>
 </html>
