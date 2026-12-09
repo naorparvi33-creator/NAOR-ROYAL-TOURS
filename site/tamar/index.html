@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>יש לך הפתעה</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#f2c7b0">
+<meta property="og:title" content="תמר, יש לך הפתעה">
+<meta property="og:description" content="לחצי לפתוח">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://naor-royal-tours.vercel.app/tamar/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="fonts/secular-one-hebrew-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Secular One";font-display:swap;src:url(fonts/secular-one-hebrew-400-normal.woff2) format("woff2");unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:"Secular One";font-display:swap;src:url(fonts/secular-one-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:"Varela Round";font-display:swap;src:url(fonts/varela-round-hebrew-400-normal.woff2) format("woff2");unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:"Varela Round";font-display:swap;src:url(fonts/varela-round-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#f2c7b0;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+body{font-family:"Varela Round",system-ui,sans-serif;color:#3b1626}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+
+/* speech bubble */
+.bubble{position:fixed;left:0;top:0;z-index:3;pointer-events:none;will-change:transform}
+.bubble .in{position:absolute;left:0;bottom:22px;transform:translateX(-50%) scale(.2);transform-origin:50% 120%;opacity:0;
+ width:max-content;max-width:min(86vw,460px);padding:.5em .9em .55em;border-radius:1.05em;background:rgba(255,255,255,.94);
+ font:clamp(19px,min(5.4vw,3.5svh),34px)/1.22 "Secular One","Varela Round",sans-serif;text-align:center;text-wrap:balance;
+ box-shadow:0 14px 40px rgba(110,25,50,.28),0 2px 0 rgba(255,255,255,.9) inset;transition:transform .55s cubic-bezier(.3,1.5,.5,1),opacity .25s}
+.bubble .in::after{content:"";position:absolute;left:50%;bottom:-13px;width:28px;height:28px;margin-left:-14px;background:inherit;border-radius:4px;transform:rotate(45deg);box-shadow:8px 8px 16px rgba(110,25,50,.12)}
+.bubble.on .in{opacity:1;transform:translateX(-50%) scale(1)}
+.bubble .w{display:inline-block;opacity:0;transform:translateY(.45em) scale(.6);transition:transform .42s cubic-bezier(.3,1.7,.5,1),opacity .2s}
+.bubble .w.on{opacity:1;transform:none}
+.bubble .name{color:#e0103c}
+
+/* intro card */
+.intro{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:24px;background:rgba(255,226,214,.28);backdrop-filter:blur(14px) saturate(1.1);-webkit-backdrop-filter:blur(14px) saturate(1.1);transition:opacity .9s ease,visibility .9s}
+.intro.off{opacity:0;visibility:hidden}
+.card{text-align:center;padding:34px 30px 30px;border-radius:28px;background:rgba(255,255,255,.62);box-shadow:0 30px 80px rgba(110,25,50,.25),0 1px 0 rgba(255,255,255,.9) inset;width:min(88vw,380px);transform:translateY(10px);opacity:0;transition:transform .9s cubic-bezier(.2,.9,.3,1),opacity .9s}
+.ready .card{transform:none;opacity:1}
+.card svg{width:86px;height:86px;display:block;margin:0 auto 12px;filter:drop-shadow(0 10px 16px rgba(200,10,60,.35));animation:beat 1.6s ease-in-out infinite}
+@keyframes beat{0%,100%{transform:scale(1)}12%{transform:scale(1.12)}24%{transform:scale(.98)}36%{transform:scale(1.07)}50%{transform:scale(1)}}
+.card h1{margin:0 0 6px;font:400 clamp(30px,8.4vw,42px)/1.1 "Secular One",sans-serif;color:#b90d36}
+.card p{margin:0 0 22px;font-size:17px;color:#6b3346}
+.go{min-height:54px;min-width:190px;padding:0 28px;border:0;border-radius:27px;cursor:pointer;font:400 21px "Secular One",sans-serif;color:#fff;
+ background:linear-gradient(180deg,#ff4a76,#d90f3d);box-shadow:0 12px 26px rgba(217,15,61,.38),0 1px 0 rgba(255,255,255,.5) inset;transition:transform .2s,box-shadow .2s}
+.go:hover{transform:translateY(-2px)}.go:active{transform:scale(.97)}
+.go:disabled{opacity:.7;cursor:default}
+.go:focus-visible,.pill:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.small{margin-top:14px;font-size:13px;color:#8a5566}
+
+/* controls */
+.pill{position:fixed;z-index:4;bottom:max(16px,env(safe-area-inset-bottom));min-height:46px;border:0;border-radius:23px;cursor:pointer;display:flex;align-items:center;gap:8px;padding:0 16px;
+ background:rgba(255,255,255,.72);color:#b30f3a;font:16px "Varela Round",sans-serif;box-shadow:0 6px 18px rgba(90,20,40,.2);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+ opacity:0;visibility:hidden;transition:opacity .6s,visibility .6s,transform .2s}
+.pill.on{opacity:1;visibility:visible}
+.pill svg{width:20px;height:20px}
+#again{left:max(16px,env(safe-area-inset-left))}
+#snd{right:max(16px,env(safe-area-inset-right));width:46px;padding:0;justify-content:center}
+#snd .off{display:none}#snd.muted .off{display:block}#snd.muted .on{display:none}
+noscript{position:fixed;inset:0;display:grid;place-items:center;font:20px "Secular One",sans-serif;color:#b90d36}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="דובי חמוד באחו פורח משחרר בלון לב ענק לשמיים"></canvas>
+
+<div class="bubble" id="bubbleWrap"><div class="in" id="bubble" role="status"></div></div>
+
+<div class="intro" id="intro">
+  <div class="card">
+    <svg viewBox="0 0 200 190" aria-hidden="true"><defs><linearGradient id="hg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5c86"/><stop offset="1" stop-color="#d40c3c"/></linearGradient></defs><path d="M100 180 C 40 135, 4 100, 4 58 C 4 26, 28 4, 58 4 C 78 4, 94 15, 100 30 C 106 15, 122 4, 142 4 C 172 4, 196 26, 196 58 C 196 100, 160 135, 100 180 Z" fill="url(#hg)"/><ellipse cx="56" cy="44" rx="20" ry="10" transform="rotate(-38 56 44)" fill="#fff" opacity=".45"/></svg>
+    <h1>תמר, יש לך הפתעה</h1>
+    <p>מישהו מאוד מיוחד שלח לך משהו</p>
+    <button class="go" id="go" type="button" disabled><span>רגע...</span></button>
+    <div class="small">כדאי להגביר את הצליל</div>
+  </div>
+</div>
+
+<button class="pill" id="again" type="button">
+  <svg viewBox="0 0 200 190" aria-hidden="true"><path d="M100 180 C 40 135, 4 100, 4 58 C 4 26, 28 4, 58 4 C 78 4, 94 15, 100 30 C 106 15, 122 4, 142 4 C 172 4, 196 26, 196 58 C 196 100, 160 135, 100 180 Z" fill="#e0103c"/></svg>
+  עוד פעם
+</button>
+<button class="pill" id="snd" type="button" aria-label="צליל">
+  <svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="#b30f3a"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" stroke="#b30f3a" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+  <svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="#b30f3a"/><path d="M17 9l5 6M22 9l-5 6" stroke="#b30f3a" stroke-width="2" stroke-linecap="round"/></svg>
+</button>
+<noscript>צריך להפעיל JavaScript כדי לראות את ההפתעה</noscript>
+<script src="app.js" defer></script>
+</body>
+</html>
