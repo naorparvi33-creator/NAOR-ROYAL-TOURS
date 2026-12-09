@@ -173,7 +173,7 @@ export async function warpPhoto(img, mask, J0, N, opts = {}) {
   const orig = img.getContext ? img.getContext('2d').getImageData(0, 0, w, h) : (() => { const cc = document.createElement('canvas'); cc.width = w; cc.height = h; const x2 = cc.getContext('2d'); x2.drawImage(img, 0, 0); return x2.getImageData(0, 0, w, h); })();
   for (let i = 0; i < w * h; i++) { rgb[i * 3] = orig.data[i * 4]; rgb[i * 3 + 1] = orig.data[i * 4 + 1]; rgb[i * 3 + 2] = orig.data[i * 4 + 2]; }
   const t0 = performance.now();
-  const filled = opts.noInpaint ? rgb : opts.fill === 'patch' ? inpaint(rgb, hole, w, h, opts.avoidPerson ? avoid : null, opts) : await lamaFill(rgb, hole, w, h, opts.onProgress);
+  const filled = opts.noInpaint ? rgb : opts.fill === 'patch' ? inpaint(rgb, hole, w, h, opts.avoidPerson ? avoid : null, opts) : await lamaFill(rgb, hole, w, h, opts.onProgress).catch(e => { console.warn('lama failed, using built-in fill', e); return inpaint(rgb, hole, w, h, avoid, opts); });
   const tInp = performance.now() - t0;
   // composite: background plate (filled) -> static layer -> moved layer
   const out = document.createElement('canvas'); out.width = w; out.height = h; const ox = out.getContext('2d');

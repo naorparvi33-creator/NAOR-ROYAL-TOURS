@@ -9,7 +9,7 @@ const MAXSIDE = 1280;
 let base = null;      // current working photo (canvas)
 let orig = null;      // photo before the last edit (for before/after + undo)
 let det = null, J0 = null, drag = {}; // detection + manual joint moves
-let mode = 'soft';    // 'soft' (no AI) | 'smart' (free AI)
+let mode = 'smart';    // 'soft' (no AI) | 'smart' (free AI)
 let preset = null;
 
 // ---------- helpers ----------
@@ -165,7 +165,7 @@ async function applySmart() {
     const xs = pts.map(q => q.x), ys = pts.map(q => q.y), pad = 0.25 * S;
     return [Math.max(0, Math.min(...xs) - pad), Math.max(0, Math.min(...ys) - pad * 1.4), Math.min(base.width, Math.max(...xs) + pad), Math.min(base.height, Math.max(...ys) + pad)]; })();
   let best = null;
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = 0; attempt < 2; attempt++) {
     busy(true, attempt ? `ניסיון ${attempt + 1} – משפר את התוצאה…` : 'עורך עם AI חינמי… (עד דקה)');
     let outBlob;
     try { outBlob = await aiEdit(blob, prompt, 1234 + attempt * 777); }
@@ -189,7 +189,7 @@ async function applySmart() {
     if (score >= 3) break;
   }
   busy(false);
-  commit(best.canvas, best.score >= 3 ? 'מוכן ✓  החזיקו את התמונה כדי לראות את המקור' : `התוצאה הכי טובה מתוך 3 ניסיונות – לא מושלמת: ${best.note}. אפשר לבטל ולנסות שוב.`);
+  commit(best.canvas, best.score >= 3 ? 'מוכן ✓  החזיקו את התמונה כדי לראות את המקור' : `התוצאה הכי טובה מתוך 2 ניסיונות – לא מושלמת: ${best.note}. אפשר לבטל ולנסות שוב.`);
 }
 function regionDiff(a, b, [x0, y0, x1, y1]) {
   const w = Math.max(1, Math.round(x1 - x0)), h = Math.max(1, Math.round(y1 - y0));
@@ -217,7 +217,7 @@ function ui() {
     if (mode === 'soft' && preset && !PRESETS.find(p => p.id === preset).soft) { preset = null; document.querySelectorAll('.chip').forEach(c => c.classList.remove('on')); }
     updateApply(); });
   $('#manual').onclick = () => { $('#manual').classList.toggle('on'); if (!$('#manual').classList.contains('on')) drag = {}; drawSkel(); updateApply(); };
-  $('#apply').onclick = () => (mode === 'soft' ? applySoft() : applySmart()).catch(e => { busy(false); toast('משהו השתבש: ' + (e.message || e)); });
+  $('#apply').onclick = () => (mode === 'soft' ? applySoft() : applySmart()).catch(e => { console.error(e); busy(false); toast(mode === 'smart' ? quotaMessage(e) : 'משהו השתבש (' + String(e && e.message || e).slice(0, 80) + '). נסו תמונה קטנה יותר או את המצב החכם.', 8000); });
   $('#undo').onclick = () => { if (!orig) return; base = orig; orig = null; $('#after').classList.remove('on'); render(); analyse(); };
   $('#save').onclick = async () => { const b = await toBlob(base, 'image/jpeg', 0.95); const f = new File([b], 'pose-edit.jpg', { type: 'image/jpeg' });
     if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) {} }

@@ -1,12 +1,12 @@
 // Free, open-source learned inpainting (LaMa, Apache-2.0) running on-device via onnxruntime-web.
 import * as ort from 'onnxruntime-web/wasm';
 let sess = null;
-const LAMA_URL = 'https://huggingface.co/Carve/LaMa-ONNX/resolve/main/lama_fp32.onnx';
+const LAMA_URL = 'https://huggingface.co/opencv/inpainting_lama/resolve/main/inpainting_lama_2025jan.onnx';
 async function fetchModel(url, onProgress) {
   // cached after the first download (Cache Storage), so it works offline later
-  let cache = null; try { cache = await caches.open('lama-v1'); const hit = await cache.match(url); if (hit) return new Uint8Array(await hit.arrayBuffer()); } catch (e) {}
+  let cache = null; try { cache = await caches.open('lama-v2'); const hit = await cache.match(url); if (hit) return new Uint8Array(await hit.arrayBuffer()); } catch (e) {}
   const r = await fetch(url); if (!r.ok) throw new Error('model download ' + r.status);
-  const total = +r.headers.get('content-length') || 208044816; const rd = r.body.getReader(); const parts = []; let got = 0;
+  const total = +r.headers.get('content-length') || 92591623; const rd = r.body.getReader(); const parts = []; let got = 0;
   for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; onProgress && onProgress(got / total); }
   const buf = new Uint8Array(got); let o = 0; for (const p of parts) { buf.set(p, o); o += p.length; }
   try { cache && await cache.put(url, new Response(buf)); } catch (e) {}
@@ -15,8 +15,9 @@ async function fetchModel(url, onProgress) {
 export async function lamaReady(base = null, onProgress = null) {
   if (sess) return sess;
   ort.env.wasm.wasmPaths = new URL('ort/', location.href).href;
-  ort.env.wasm.numThreads = Math.min(4, navigator.hardwareConcurrency || 1);
+  ort.env.wasm.numThreads = globalThis.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
   const src = base ? base + 'lama_fp32.onnx' : await fetchModel(LAMA_URL, onProgress);
+  try { await caches.delete('lama-v1'); } catch (e) {}
   sess = await ort.InferenceSession.create(src, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
   return sess;
 }

@@ -1,15 +1,15 @@
-// Free "smart edit": calls the public Qwen-Image-Edit demo on Hugging Face straight from the user's browser
+// Free "smart edit": calls the public FLUX.1-Kontext-dev demo on Hugging Face straight from the user's browser
 // (free daily GPU quota per visitor, no account). The result is then merged back into the ORIGINAL photo:
 // only the area that really changed is taken from the model; face/background elsewhere stay the original pixels.
 import { Client } from '@gradio/client';
 
-const SPACES = ['Qwen/Qwen-Image-Edit'];
+const SPACE = 'black-forest-labs/FLUX.1-Kontext-Dev';
 let client = null;
 
 export async function aiEdit(blob, prompt, seed) {
   if (globalThis.MOCK_AI) return await (await fetch(globalThis.MOCK_AI)).blob();
-  client ||= await Client.connect(SPACES[0]);
-  const r = await client.predict('/infer', { image: blob, prompt, seed, randomize_seed: false, true_guidance_scale: 4.0, num_inference_steps: 30, rewrite_prompt: false });
+  try { client ||= await Client.connect(SPACE); } catch (e) { client = null; throw e; }
+  const r = await client.predict('/infer', { input_image: blob, prompt, seed, randomize_seed: false, guidance_scale: 2.5, steps: 28 });
   const out = r.data[0]; const url = out.url || out;
   const res = await fetch(url); if (!res.ok) throw new Error('result ' + res.status);
   return await res.blob();
@@ -17,7 +17,8 @@ export async function aiEdit(blob, prompt, seed) {
 
 export function quotaMessage(e) {
   const m = String(e && (e.message || e)).toLowerCase();
-  if (m.includes('quota')) return 'המכסה החינמית היומית של העריכה החכמה נגמרה. אפשר לנסות שוב מחר, או להשתמש בעריכה העדינה.';
+  if (m.includes('quota') || m.includes('gpu duration') || m.includes('exceeded')) return 'המכסה החינמית של העריכה החכמה נגמרה לבינתיים. היא מתמלאת שוב אחרי כמה שעות – או נסו את המצב העדין.';
+  if (m.includes('nsfw') || m.includes('safety')) return 'השרת החינמי סירב לערוך את התמונה הזאת. נסו תמונה אחרת.';
   return 'העריכה החכמה לא זמינה כרגע (השרת החינמי עמוס). נסו שוב בעוד כמה דקות.';
 }
 
