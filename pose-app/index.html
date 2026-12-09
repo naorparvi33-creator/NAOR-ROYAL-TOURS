@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#5c0f19">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>פוזה – מדריך פוזות למצלמה</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#5c0f19;--bg2:#7d1622;--ink:#fff;--soft:rgba(255,255,255,.72);--card:#8a1b28;--gold:#ffd27a;--good:#4fe08c}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:Heebo,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;overscroll-behavior:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.screen{position:fixed;inset:0;display:none;flex-direction:column}
+.screen.on{display:flex}
+/* library */
+#library{overflow-y:auto;background:radial-gradient(120% 60% at 50% 0%,#8e1e2c 0%,var(--bg) 60%)}
+header{padding:calc(env(safe-area-inset-top) + 22px) 20px 6px}
+.brand{font-weight:800;font-size:30px;letter-spacing:-.5px;margin:0}
+.brand span{color:var(--gold)}
+.sub{margin:4px 0 0;color:var(--soft);font-size:15px}
+#tabs{display:flex;gap:8px;padding:16px 20px 10px;position:sticky;top:0;z-index:2;background:linear-gradient(var(--bg) 70%,transparent)}
+.tab{padding:9px 18px;border-radius:99px;background:rgba(255,255,255,.1);font-weight:600;font-size:15px;transition:.2s}
+.tab.on{background:#fff;color:var(--bg)}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;padding:6px 20px calc(env(safe-area-inset-bottom) + 30px)}
+.card{position:relative;border-radius:20px;overflow:hidden;background:var(--card);aspect-ratio:3/4;box-shadow:0 8px 24px rgba(0,0,0,.25);transition:transform .15s}
+.card:active{transform:scale(.97)}
+.card img{width:100%;height:100%;object-fit:cover;display:block}
+.cname{position:absolute;inset:auto 0 0 0;padding:28px 12px 11px;font-weight:700;font-size:15px;text-align:right;background:linear-gradient(transparent,rgba(40,0,6,.75))}
+.lvl{position:absolute;top:10px;right:10px;font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px;background:rgba(0,0,0,.35)}
+/* detail */
+#detail{background:var(--bg2)}
+.top{position:absolute;top:0;inset-inline:0;display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 12px) 14px 0;z-index:3;pointer-events:none}
+.top>*{pointer-events:auto}
+.round{width:44px;height:44px;border-radius:50%;background:rgba(0,0,0,.3);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:grid;place-items:center;font-size:20px}
+.round svg{width:22px;height:22px}
+#viewer{flex:1;width:100%;min-height:0;display:block;touch-action:none}
+#dLoading{position:absolute;top:40%;left:50%;transform:translate(-50%,-50%);color:var(--soft)}
+.sheet{background:var(--bg);border-radius:26px 26px 0 0;padding:20px 22px calc(env(safe-area-inset-bottom) + 18px);box-shadow:0 -10px 30px rgba(0,0,0,.25)}
+.sheet h2{margin:0;font-size:24px;font-weight:800;display:flex;align-items:center;gap:10px}
+.pill{font-size:12px;font-weight:700;background:rgba(255,255,255,.14);padding:3px 10px;border-radius:99px}
+#dTips{margin:12px 0 16px;padding:0 18px 0 0;color:var(--soft);line-height:1.65;font-size:15px}
+.cta{width:100%;padding:16px;border-radius:16px;background:#fff;color:var(--bg);font-weight:800;font-size:18px;display:flex;justify-content:center;align-items:center;gap:10px}
+.cta svg{width:24px;height:24px}
+.hint3d{color:var(--soft);font-size:12px;text-align:center;margin:-6px 0 10px}
+/* camera */
+#camera{background:#000}
+#video,#ghost,#skel{position:absolute;inset:0;width:100%;height:100%}
+#video{object-fit:cover}
+#video.mirror{transform:scaleX(-1)}
+#ghost{opacity:.5;transition:opacity .25s;pointer-events:none}
+#ghost.faint{opacity:.18}
+#skel{pointer-events:none}
+.camtop{position:absolute;top:0;inset-inline:0;padding:calc(env(safe-area-inset-top) + 10px) 14px 30px;display:flex;align-items:center;gap:10px;background:linear-gradient(rgba(0,0,0,.55),transparent);z-index:3}
+#camName{flex:1;font-weight:700;font-size:17px;text-shadow:0 1px 6px rgba(0,0,0,.5)}
+#score{--p:0;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--gold) calc(var(--p)*1%),rgba(255,255,255,.18) 0);position:relative;transition:background .3s}
+#score::after{content:"";position:absolute;inset:5px;border-radius:50%;background:rgba(0,0,0,.55)}
+#score.good{background:conic-gradient(var(--good) calc(var(--p)*1%),rgba(255,255,255,.18) 0)}
+#score.idle{background:rgba(255,255,255,.18)}
+#scoreNum{position:relative;z-index:1;font-weight:800;font-size:20px}
+#scoreNum::after{content:"%";font-size:11px}
+#hint{position:absolute;top:calc(env(safe-area-inset-top) + 92px);left:50%;transform:translateX(-50%);background:rgba(0,0,0,.6);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:9px 16px;border-radius:99px;font-weight:600;font-size:15px;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;z-index:3}
+.cambot{position:absolute;bottom:0;inset-inline:0;padding:40px 16px calc(env(safe-area-inset-bottom) + 18px);background:linear-gradient(transparent,rgba(0,0,0,.6));z-index:3}
+#camTip{text-align:center;font-size:15px;font-weight:500;margin-bottom:16px;min-height:22px;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+.controls{display:flex;justify-content:space-around;align-items:center}
+.ctl{width:52px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--soft)}
+.ctl i{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.16);display:grid;place-items:center;font-style:normal}
+.ctl.on i{background:#fff;color:#000}
+.ctl svg{width:22px;height:22px}
+#shutter{width:78px;height:78px;border-radius:50%;border:5px solid #fff;padding:4px}
+#shutter b{display:block;width:100%;height:100%;border-radius:50%;background:#fff;transition:transform .1s}
+#shutter:active b{transform:scale(.88)}
+#count{position:absolute;inset:0;display:grid;place-items:center;font-size:150px;font-weight:800;text-shadow:0 4px 30px rgba(0,0,0,.5);z-index:4;pointer-events:none}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:5}
+#flash.go{animation:fl .45s ease-out}
+@keyframes fl{from{opacity:.9}to{opacity:0}}
+#mpState{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 150px);left:50%;transform:translateX(-50%);font-size:13px;background:rgba(0,0,0,.55);padding:6px 14px;border-radius:99px;z-index:3;white-space:nowrap}
+#camErr{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:30px;text-align:center;background:var(--bg);z-index:6}
+#camErr p{font-size:17px;line-height:1.6;margin:0;max-width:340px}
+.btn2{padding:13px 26px;border-radius:14px;background:#fff;color:var(--bg);font-weight:800;font-size:16px}
+.btn3{padding:13px 26px;border-radius:14px;background:rgba(255,255,255,.14);font-weight:700;font-size:16px}
+/* result */
+#result{background:#000}
+#photo{flex:1;min-height:0;object-fit:contain;width:100%}
+.resbar{display:flex;gap:12px;padding:14px 16px calc(env(safe-area-inset-bottom) + 16px);background:var(--bg)}
+.resbar button{flex:1}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<section id="library" class="screen on">
+  <header><h1 class="brand">פוזה<span>.</span></h1><p class="sub">בחרו פוזה, עמדו מול המצלמה – והאפליקציה תכוון אתכם עד לתמונה המושלמת</p></header>
+  <nav id="tabs"></nav>
+  <main id="grid"></main>
+</section>
+
+<section id="detail" class="screen">
+  <div class="top"><button class="round" data-go="library" aria-label="חזרה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button></div>
+  <canvas id="viewer"></canvas>
+  <div id="dLoading">טוען…</div>
+  <div class="sheet">
+    <h2><span id="dName"></span><span class="pill" id="dLevel"></span></h2>
+    <ul id="dTips"></ul>
+    <p class="hint3d">גררו את הדמות כדי לראות אותה מכל זווית</p>
+    <button class="cta" data-go="camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg>צלמו עם הפוזה</button>
+  </div>
+</section>
+
+<section id="camera" class="screen">
+  <video id="video" playsinline muted autoplay></video>
+  <canvas id="ghost"></canvas>
+  <canvas id="skel"></canvas>
+  <div class="camtop">
+    <button class="round" data-go="detail" aria-label="חזרה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button>
+    <div id="camName"></div>
+    <div id="score" class="idle"><span id="scoreNum">--</span></div>
+  </div>
+  <div id="hint" hidden></div>
+  <div id="mpState" hidden>טוען זיהוי תנוחה…</div>
+  <div id="count" hidden></div>
+  <div class="cambot">
+    <div id="camTip"></div>
+    <div class="controls">
+      <button class="ctl on" id="ghostVis"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5.5" r="2.5"/><path d="M12 9v6m0 0l-3 6m3-6l3 6M7 11l5-2 5 2"/></svg></i>דמות</button>
+      <button class="ctl" id="mirrorGhost"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3v18M9 7L4 17h5zM15 7l5 10h-5z"/></svg></i>היפוך</button>
+      <button id="shutter" aria-label="צילום"><b></b></button>
+      <button class="ctl on" id="auto"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg></i>אוטומטי</button>
+      <button class="ctl" id="flip"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7h-4l-2-3h-4L8 7H4v12h16z"/><path d="M9 13a3 3 0 0 1 5-2.2M15 13a3 3 0 0 1-5 2.2M14 9v2h-2M10 17v-2h2"/></svg></i>החלפה</button>
+    </div>
+  </div>
+  <div id="flash"></div>
+  <div id="camErr" hidden><p id="camErrMsg"></p><button class="btn2" id="retry">נסו שוב</button><button class="btn3" data-go="detail">חזרה</button></div>
+</section>
+
+<section id="result" class="screen">
+  <img id="photo" alt="התמונה שצולמה">
+  <div class="resbar"><button class="btn3" id="retake">צילום חוזר</button><button class="btn2" id="save">שמירה / שיתוף</button></div>
+</section>
+<script src="app.js"></script>
+</body>
+</html>

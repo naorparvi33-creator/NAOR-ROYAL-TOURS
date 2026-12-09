@@ -1,0 +1,13 @@
+{
+  "name": "פוזות — מדריך צילום",
+  "short_name": "פוזות",
+  "lang": "he",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#5c0f19",
+  "theme_color": "#5c0f19",
+  "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }]
+}
