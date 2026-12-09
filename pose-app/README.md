@@ -5,3 +5,9 @@
 - הכל רץ במכשיר, שום תמונה לא נשלחת לשרת.
 - קבצים: `index.html`, `app.js` (בנוי), `assets/` (דמויות), `mp/` (מודל זיהוי), `thumbs/`.
 - קוד מקור: `src/` — בנייה: `npx esbuild src/app.js --bundle --minify --format=iife --target=es2019 --outfile=app.js` (דורש three ו־@mediapipe/tasks-vision).
+
+## עורך הפוזה בתמונה קיימת (`edit.html`)
+מעלים תמונה, בוחרים שינוי (ראש ישר, גוף ישר, הורדת יד, יד על המותן, ישיבה…) והשאר נשאר אותו דבר.
+- **עדין (חינם, בלי AI, הכול בטלפון):** זיהוי שלד וגוף (MediaPipe), הזזת האיברים בלי לשנות את האורך שלהם, ומילוי הרקע שנחשף עם LaMa (קוד פתוח). בפעם הראשונה המודל של LaMa (כ-208MB) יורד מ-Hugging Face ונשמר בטלפון.
+- **חכם:** שולח את התמונה למודל העריכה החינמי Qwen-Image-Edit ב-Hugging Face, עם מכסה יומית חינמית לכל משתמש. אחרי זה התוצאה ממוזגת חזרה למקור: רק האזור שהשתנה באמת נלקח מהמודל.
+- קוד מקור: `src-edit/` — בנייה: `npm run build:edit` (דורש onnxruntime-web, ‏@gradio/client ו-@mediapipe/tasks-vision).

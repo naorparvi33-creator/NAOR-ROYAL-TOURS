@@ -4,7 +4,8 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build": "esbuild src/app.js --bundle --minify --format=iife --target=es2019 --outfile=app.js",
+    "build:edit": "esbuild src-edit/editor.js --bundle --minify --format=iife --target=es2020 --outfile=editor.js"
   },
   "keywords": [],
   "author": "",
@@ -12,6 +13,8 @@
   "dependencies": {
     "@mediapipe/tasks-vision": "^0.10.14",
     "esbuild": "^0.24.0",
-    "three": "^0.170.0"
+    "three": "^0.170.0",
+    "onnxruntime-web": "1.20.1",
+    "@gradio/client": "2.9.0"
   }
 }

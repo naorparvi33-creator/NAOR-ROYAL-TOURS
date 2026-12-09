@@ -34,6 +34,8 @@ header{padding:calc(env(safe-area-inset-top) + 22px) 20px 6px}
 .card img{width:100%;height:100%;object-fit:cover;display:block}
 .cname{position:absolute;inset:auto 0 0 0;padding:28px 12px 11px;font-weight:700;font-size:15px;text-align:right;background:linear-gradient(transparent,rgba(40,0,6,.75))}
 .lvl{position:absolute;top:10px;right:10px;font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px;background:rgba(0,0,0,.35)}
+.editlink{display:flex;align-items:center;gap:12px;margin:14px 20px 0;padding:14px 16px;border-radius:18px;background:rgba(255,255,255,.1);color:#fff;text-decoration:none}
+.editlink b{display:block;font-size:16px}.editlink small{color:var(--soft);font-size:13px}.editlink i{font-style:normal;font-size:26px}
 /* detail */
 #detail{background:var(--bg2)}
 .top{position:absolute;top:0;inset-inline:0;display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 12px) 14px 0;z-index:3;pointer-events:none}
@@ -96,6 +98,7 @@ header{padding:calc(env(safe-area-inset-top) + 22px) 20px 6px}
 <body>
 <section id="library" class="screen on">
   <header><h1 class="brand">פוזה<span>.</span></h1><p class="sub">בחרו פוזה, עמדו מול המצלמה – והאפליקציה תכוון אתכם עד לתמונה המושלמת</p></header>
+  <a class="editlink" href="edit.html"><i>🖼️</i><span><b>עריכת פוזה בתמונה קיימת</b><small>מעלים תמונה, מזיזים יד או ראש – והשאר נשאר אותו דבר</small></span></a>
   <nav id="tabs"></nav>
   <main id="grid"></main>
 </section>
