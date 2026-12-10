@@ -19,6 +19,9 @@
 - "מה לארוז": `pack-data.js` התוכן, `pack-suitcase.js` המזוודה, `pack-items.js` הפריטים, `pack.js` הסצנה.
 - `leads.js` הטופס. `loader.js` טוען את הכול בסדר הנכון. קובץ חדש מוסיפים גם שם וגם ברשימה שב־`sw.js`.
 
+## המשחק ROYAL PACK
+המשחק הוא אתר נפרד, בתיקייה `royal-pack`. ההוראות שם, בקובץ `royal-pack/README.md`.
+
 ## Vercel
 בשורש המאגר יש `vercel.json` שמגדיר את התיקייה `site` כתיקיית הפלט ואת כל הכותרות (אבטחה ומטמון), כך שאין צורך בהגדרות נוספות.
 ב־Vercel: **Add New → Project → Import** של המאגר הזה, ללחוץ **Deploy**. כל דחיפה ל־`main` תעלה לאוויר לבד.

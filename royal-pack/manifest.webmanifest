@@ -1,0 +1,22 @@
+{
+  "id": "/",
+  "name": "ROYAL PACK · NAOR ROYAL TOURS",
+  "short_name": "ROYAL PACK",
+  "description": "רצים עם המזוודה בין ערי העולם. עובד גם בלי אינטרנט, גם בטיסה.",
+  "lang": "he",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "portrait",
+  "background_color": "#100d0a",
+  "theme_color": "#100d0a",
+  "categories": ["games"],
+  "icons": [
+    {"src": "img/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "img/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "img/icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable"},
+    {"src": "img/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

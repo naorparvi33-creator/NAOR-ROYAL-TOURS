@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' blob: data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#100d0a">
+<title>ROYAL LANDING · NAOR ROYAL TOURS</title>
+<meta name="description" content="ROYAL LANDING: אתם הטייסים. נוחתים בערי העולם, וכשהנחיתה רכה כל המטוס מוחא כפיים. משחק של NAOR ROYAL TOURS.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/frankruhllibre-500-hebrew.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/fonts.css">
+<link rel="stylesheet" href="assets/css/game.css">
+</head>
+<body>
+<main id="rl-stage" class="stage">
+  <canvas id="rl-canvas" aria-label="המשחק"></canvas>
+
+  <!-- in flight -->
+  <div id="rl-hud" class="hud" hidden>
+    <div class="hud-top">
+      <div class="dest"><span>גישה ל</span><b id="rl-city">תל אביב</b><i class="track" id="rl-dist"><u></u></i></div>
+      <button type="button" class="ic" data-act="menu" aria-label="יציאה">✕</button>
+    </div>
+    <div class="inst">
+      <div class="gs" id="rl-gs" aria-hidden="true"><i></i><b></b></div>
+      <div class="read"><small>גובה</small><b id="rl-alt">0</b><small>רגל</small></div>
+      <div class="read"><small>שקיעה</small><b id="rl-vs" data-lvl="ok">0</b><small>רגל/דקה</small></div>
+    </div>
+  </div>
+  <p id="rl-hint" class="hint" aria-live="polite"></p>
+  <div id="rl-pop" class="pop" aria-hidden="true"></div>
+  <div id="rl-clap" class="clap" aria-hidden="true"></div>
+
+  <!-- start -->
+  <section id="rl-menu" class="screen menu" hidden>
+    <div class="top">
+      <p class="brand">NAOR ROYAL TOURS מציגים</p>
+      <h1 class="logo">ROYAL<br>LANDING</h1>
+      <p class="tag">אתם הטייסים. נוחתים בערי העולם,<br>ונחיתה רכה = כל המטוס מוחא כפיים</p>
+    </div>
+    <div class="bottom">
+      <button type="button" class="cta" data-act="play">ממריאים ✈</button>
+      <button type="button" class="ghost" data-act="map">כל היעדים</button>
+    </div>
+  </section>
+
+  <!-- destinations -->
+  <section id="rl-map" class="screen sheet" hidden>
+    <div class="card">
+      <h2>לאן טסים?</h2>
+      <p class="sub">נחיתה בכל יעד פותחת את הבא. <b id="rl-tstars">0</b> ★ עד עכשיו</p>
+      <div id="rl-list" class="list"></div>
+      <button type="button" class="link" data-act="menu">חזרה</button>
+    </div>
+  </section>
+
+  <!-- arrival: a postcard -->
+  <section id="rl-card" class="screen sheet" hidden>
+    <div class="card post">
+      <div class="post-head"><b id="rl-c-code">TLV</b><span id="rl-c-en">TEL AVIV</span></div>
+      <h2>ברוכים הבאים ל<span id="rl-c-city">תל אביב</span></h2>
+      <p id="rl-c-title" class="sub"></p>
+      <div id="rl-c-stars" class="stars"><i>★</i><i>★</i><i>★</i></div>
+      <dl class="stats"><div><dt>שקיעה</dt><dd id="rl-c-vs">0</dd></div><div><dt>מהמרכז (מ׳)</dt><dd id="rl-c-cl">0</dd></div><div><dt>נקודות</dt><dd id="rl-c-score">0</dd></div></dl>
+      <div id="rl-c-stamp" class="stamp" hidden>חותמת<br>חדשה</div>
+      <a id="rl-c-deal" class="deal" href="#" target="_blank" rel="noopener">רוצים לנחות ב<b id="rl-c-dealc">תל אביב</b> באמת? דיל בוואטסאפ</a>
+      <button type="button" id="rl-c-next" class="cta" data-act="next">ממשיכים ✈</button>
+      <div class="row"><button type="button" class="ghost" data-act="retry">לנחות שוב</button><a id="rl-c-share" class="ghost" href="#" target="_blank" rel="noopener">לאתגר חבר</a></div>
+      <button type="button" class="link" data-act="map">כל היעדים</button>
+    </div>
+  </section>
+
+  <!-- go around -->
+  <section id="rl-ga" class="screen sheet" hidden>
+    <div class="card small">
+      <h2>הליכה סביב!</h2>
+      <p id="rl-ga-why" class="sub"></p>
+      <button type="button" class="cta" data-act="retry">עוד גישה</button>
+      <button type="button" class="link" data-act="map">כל היעדים</button>
+    </div>
+  </section>
+</main>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/rl.js"></script>
+</body>
+</html>

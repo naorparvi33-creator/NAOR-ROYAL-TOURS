@@ -1,0 +1,34 @@
+/* ROYAL PACK service worker: the whole game is stored on the phone at the first visit, then it runs from there,
+   with or without internet. A new version downloads quietly in the background and is used from the next launch. */
+const VERSION = '__VERSION__';
+const CACHE = 'royal-pack-' + VERSION;
+const FILES = __FILES__;
+self.addEventListener('install', e => {
+  e.waitUntil((async () => {
+    const c = await caches.open(CACHE); let done = 0;
+    const report = async () => { const cl = await self.clients.matchAll({includeUncontrolled:true}); cl.forEach(x => x.postMessage({type:'rp-progress', done, total:FILES.length})); };
+    // a few files at a time, reporting progress to the page
+    const queue = FILES.slice();
+    await Promise.all(Array.from({length:6}, async () => { while (queue.length){ const f = queue.shift(); const r = await fetch(new Request(f, {cache:'reload'})); if (!r.ok) throw new Error(f); await c.put(f === './' ? './' : f, r); done++; if (done % 4 === 0 || done === FILES.length) report(); } }));
+    await report();
+    self.skipWaiting();
+  })());
+});
+self.addEventListener('activate', e => {
+  e.waitUntil((async () => {
+    for (const k of await caches.keys()) if (k.startsWith('royal-pack-') && k !== CACHE) await caches.delete(k);
+    await self.clients.claim();
+    const cl = await self.clients.matchAll(); cl.forEach(x => x.postMessage({type:'rp-ready', version:VERSION}));
+  })());
+});
+self.addEventListener('message', e => { if (e.data === 'rp-status') caches.open(CACHE).then(c => c.keys()).then(k => e.source && e.source.postMessage({type:k.length >= FILES.length ? 'rp-ready' : 'rp-partial', version:VERSION})); });
+self.addEventListener('fetch', e => {
+  const req = e.request; if (req.method !== 'GET') return;
+  const url = new URL(req.url); if (url.origin !== location.origin) return;
+  e.respondWith((async () => {
+    const c = await caches.open(CACHE);
+    if (req.mode === 'navigate') return (await c.match('./')) || fetch(req);
+    const hit = await c.match(req, {ignoreSearch:true}); if (hit) return hit;
+    try { return await fetch(req); } catch (err) { return (await c.match('./')) || Response.error(); }
+  })());
+});
