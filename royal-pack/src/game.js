@@ -168,7 +168,7 @@ function setQuality(q){
 // the street (buildings, lamps, trees, landmarks) is one group that slides past the suitcase
 const street = new T.Group(); scene.add(street);
 const FAC = W.facades(street, 60);
-const player = W.suitcase(); scene.add(player); scene.add(player.userData.shadow);
+const player = W.suitcase(); scene.add(player); player.userData.tilt.traverse(m => { if (m.isMesh) m.castShadow = true; }); scene.add(player.userData.shadow);
 player.userData.skin(save.skin);
 
 /* speed you can feel: streaks rushing past the lens, dust from the wheels, a wider lens when fast */
@@ -179,7 +179,24 @@ for (let i = 0; i < 34; i++){ const m = new T.Mesh(streakGeo, streakM); const a 
   m.position.set(Math.cos(a) * r * 1.3, Math.sin(a) * r, -Math.random() * 30); m.rotation.z = 0; m.frustumCulled = false; m.renderOrder = 5; cam.add(m); streaks.push(m); }
 const dustTex = W.canvasTex(64, 64, (c) => { const g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); });
 const dust = []; for (let i = 0; i < 26; i++){ const sp = new T.Sprite(new T.SpriteMaterial({map:dustTex, color:0xd9cdb8, transparent:true, opacity:0, depthWrite:false})); sp.visible = false; scene.add(sp); dust.push({sp, t:9}); }
-let camX = 0, camY = 0, baseFov = 60, dustK = 0, slowT = 0, fovKick = 0, squash = 0;
+let camX = 0, camY = 0, baseFov = 60, dustK = 0, slowT = 0, slowK = .3, hitStop = 0, fovKick = 0, squash = 0, stretch = 0;
+// the suitcase is alive: springs for the handle and the name tag, a lean into each lane change, a flip on every third jump
+const spr = {h:0, hv:0, t:0, tv:0}; let flipT = .6, lean = 0, leanV = 0, flip = 0, flipOn = false, jumps = 0, jumpG = 30, bufT = 0, bufA = null, coyote = 0, wheelA = 0, prevVy = 0;
+/* gold sparks when a coin is taken: one shared pool, no new objects while playing */
+const sparkTex = W.canvasTex(64, 64, (c) => { const g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.25, 'rgba(255,236,170,.9)'); g.addColorStop(1, 'rgba(255,200,80,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); });
+const sparks = []; let sparkK = 0; for (let i = 0; i < 48; i++){ const sp = new T.Sprite(new T.SpriteMaterial({map:sparkTex, transparent:true, depthWrite:false, blending:T.AdditiveBlending, fog:false})); sp.visible = false; scene.add(sp); sparks.push({sp, t:9, life:.4}); }
+function sparkle(x, y, z, n, big){ for (let i = 0; i < n; i++){ const d = sparks[sparkK++ % sparks.length]; d.t = 0; d.life = .3 + Math.random() * .25; d.sp.visible = true;
+  const a = Math.random() * Math.PI * 2, v = (big ? 3.5 : 2.2) + Math.random() * 1.5; d.sp.position.set(x, y, z); d.vx = Math.cos(a) * v; d.vy = Math.sin(a) * v + 1; d.vz = 1 + Math.random() * 2; d.s = big ? .5 : .32; } }
+const flash = []; for (let i = 0; i < 6; i++){ const sp = new T.Sprite(new T.SpriteMaterial({map:sparkTex, transparent:true, depthWrite:false, blending:T.AdditiveBlending, fog:false})); sp.visible = false; scene.add(sp); flash.push({sp, t:9}); } let flashK = 0;
+/* the crash: the suitcase bursts open and the clothes fly out */
+const CLOTH = ['#ffffff', '#2f6fd6', '#e8483a', '#ffcf3a', '#f58fb8', '#2fae7a', '#111111', '#9b6bd6'];
+const clothes = []; for (let i = 0; i < 16; i++){ const m = new T.Mesh(new T.BoxGeometry(i % 3 ? .34 : .22, .03, i % 3 ? .26 : .5), new T.MeshStandardMaterial({color:W.lin(CLOTH[i % CLOTH.length]), roughness:.85}));
+  m.visible = false; m.castShadow = true; scene.add(m); clothes.push({m, v:new T.Vector3(), w:new T.Vector3()}); }
+function burst(){ clothes.forEach((c, i) => { c.m.visible = true; c.m.position.set(px + (Math.random() - .5) * .4, py + .9, .1);
+  const a = (i / clothes.length) * Math.PI * 2; c.v.set(Math.cos(a) * (2 + Math.random() * 2.5), 4 + Math.random() * 4, 1.5 + Math.random() * 3); c.w.set(Math.random() * 12 - 6, Math.random() * 12 - 6, Math.random() * 12 - 6); c.m.rotation.set(0, a, 0); }); }
+function flashScreen(){ const f = $('rp-flash'); if (!f || reduce) return; f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
+let orbit = 0, revives = 0, reviveT = 0, reviveTimer = null;
+function coinFlash(x, y, z){ const f = flash[flashK++ % flash.length]; f.t = 0; f.sp.visible = true; f.sp.position.set(x, y, z); }
 function puff(x, y, z, n, col){ for (let i = 0; i < n; i++){ const d = dust[dustK++ % dust.length]; d.t = 0; d.life = .45 + Math.random() * .4; d.sp.visible = true; d.sp.material.color.set(col || 0xd9cdb8);
   d.sp.position.set(x + (Math.random() - .5) * .5, y + .1, z + .2); d.vx = (Math.random() - .5) * 1.5; d.vy = .6 + Math.random() * 1.2; d.vz = 2 + Math.random() * 3; } }
 
@@ -195,6 +212,9 @@ function buildPools(){
   trees = pool(W.tree, 18, 0, street).map(o => ({o, s:-1e9, free:true}));
   let dk = 0; decos = pool(() => W.deco(dk++), 24, 0, street).map((o, i) => ({o, s:-1e9, free:true, k:i % 4}));
   gateObj = W.gate(); gateObj.visible = false; scene.add(gateObj);
+  // only things that stand on the street cast a shadow (buildings, coins and sprites do not: cheaper and cleaner)
+  const cast = o => o.traverse(m => { if (m.isMesh) m.castShadow = true; });
+  ['barrier', 'sign', 'car', 'bus'].forEach(k => P[k].forEach(cast)); [lamps, palms, trees, decos].forEach(l => l.forEach(e => cast(e.o))); cast(gateObj);
 }
 const take = kind => P[kind].find(o => !o.visible);
 
@@ -281,7 +301,7 @@ function place(kind, ln, s, extra){
   if (kind === 'car'){ const c = W.CITIES[city]; o.userData.bodyM.color.copy(W.lin(e.v ? '#d8d2c8' : c.car)); o.userData.taxi.visible = !!c.taxi && !e.v; o.rotation.y = e.v ? Math.PI : 0; }
   objs.push(e); return e;
 }
-function coinLine(ln, s, n, y, arc){ for (let i = 0; i < n; i++){ const yy = arc ? y + Math.sin(i / (n - 1) * Math.PI) * 1.5 : y; place('coin', ln, s + i * 2.3, {y:yy, len:.6}); } }
+function coinLine(ln, s, n, y, arc){ for (let i = 0; i < n; i++){ const yy = arc ? y + Math.sin(i / (n - 1) * Math.PI) * 1.5 : y; place('coin', ln, s + i * 2.6, {y:yy, len:.6, b:i}); } }
 
 /* one row of obstacles: there is always a way through */
 function makeRow(s){
@@ -317,7 +337,7 @@ function setTarget(){
 }
 function reset(){
   clearObjs(); travel = 0; score = 0; mult = 1; runCoins = 0; runCities = 0; newStamps = []; cityIdx = 0; cityStart = 0;
-  lane = 1; px = 0; py = 0; vy = 0; air = false; slideT = 0; shield = magnet = jet = invuln = 0; shake = 0; coinStreak = 0;
+  revives = 0; orbit = 0; clothes.forEach(c => { c.m.visible = false; }); lane = 1; px = 0; py = 0; vy = 0; air = false; slideT = 0; lean = leanV = flip = 0; flipOn = false; jumps = 0; jumpG = 30; bufT = 0; bufA = null; coyote = 0; hitStop = slowT = 0; spr.h = spr.hv = spr.t = spr.tv = 0; shield = magnet = jet = invuln = 0; shake = 0; coinStreak = 0;
   player.userData.tilt.rotation.set(0, 0, 0); player.userData.wings.visible = false; player.userData.bubble.visible = false;
   route = planRoute(); applyCity('TLV'); setTarget(); rowS = 45;
 }
@@ -332,18 +352,47 @@ function tutorial(){
   setTimeout(() => { t.hidden = true; save.tut = true; persist(); }, 5400);
 }
 function die(){
-  state = 'dead'; deadT = 0; shake = .5; AU.play('crash'); buzz([60, 40, 90]);
+  state = 'dead'; deadT = 0; shake = .5; if (!reduce){ hitStop = .12; slowT = .7; slowK = .25; } AU.play('crash'); buzz([60, 40, 90]);
+  burst(); flashScreen(); const h = $('rp-hud'); h.classList.remove('jolt'); void h.offsetWidth; h.classList.add('jolt');
+  setTimeout(() => { if (state === 'dead') (canRevive() ? offerRevive() : endRun()); }, reduce ? 300 : 1250);
+}
+/* a second chance: once a day it is free, otherwise it costs coins (more each time in the same run) */
+const reviveCost = () => (save.freeRev !== today && revives === 0) ? 0 : 150 * Math.pow(2, revives - (save.freeRev === today ? 0 : 1));
+const canRevive = () => revives < 3 && (reviveCost() === 0 || save.bank + runCoins >= reviveCost());
+function offerRevive(){
+  state = 'revive'; const c = reviveCost(), rem = Math.max(0, Math.ceil(cityEnd - travel));
+  $('rp-r-title').textContent = rem < cityLen * .4 ? 'כל כך קרוב!' : 'עוד ניסיון?'; $('rp-r-sub').textContent = `עוד ${rem} מ׳ ונוחתים ב${W.CITIES[nextCity].he}`;
+  $('rp-r-cost').textContent = c ? fmt(c) : 'חינם';
+  $('rp-r-coin').hidden = !c;
+  show('rp-revive'); const ring = $('rp-r-ring'); ring.classList.remove('run'); void ring.getBoundingClientRect(); ring.classList.add('run');
+  clearTimeout(reviveTimer); reviveTimer = setTimeout(() => { if (state === 'revive') endRun(); }, 3600);
+}
+function doRevive(){
+  if (state !== 'revive') return; clearTimeout(reviveTimer);
+  const c = reviveCost(); if (c){ const fromRun = Math.min(runCoins, c); runCoins -= fromRun; save.bank -= c - fromRun; } else save.freeRev = today;
+  revives++; persist(); show(null); $('rp-hud').hidden = false;
+  // clear the street just ahead and give two safe seconds
+  for (const o of objs) if (!o.dead && o.kind !== 'coin' && !POW[o.kind] && o.s - travel < 30){ o.o.visible = false; o.dead = true; }
+  clothes.forEach(c => { c.m.visible = false; });
+  player.userData.tilt.rotation.set(0, 0, 0); invuln = 2; py = Math.max(py, 0); vy = 0; air = true; slideT = 0; hitStop = slowT = 0;
+  state = 'play'; perfSkip = 2; AU.play('power'); pop('ממשיכים!'); updatePowers();
+}
+function endRun(){
+  clearTimeout(reviveTimer);
   save.bank += runCoins; mission('coins', runCoins); mission('cities', runCities);
   const best = score > save.best; if (best) save.best = Math.floor(score); save.bestCities = Math.max(save.bestCities, runCities); persist();
-  setTimeout(() => gameOver(best), reduce ? 200 : 950);
+  gameOver(best);
 }
+// numbers that roll up instead of appearing
+function countUp(el, to, ms){ if (reduce){ el.textContent = fmt(to); return; } const t0 = performance.now();
+  const f = now => { const k = Math.min(1, (now - t0) / ms), e = k === 1 ? 1 : 1 - Math.pow(2, -10 * k); el.textContent = fmt(Math.round(to * e)); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
 function gameOver(best){
   $('rp-hud').hidden = true;
   const rem = Math.max(0, Math.ceil(cityEnd - travel)), nc = W.CITIES[nextCity];
   const close = rem < cityLen * .4;
   $('rp-o-title').textContent = close ? 'כל כך קרוב!' : runCities ? `ביקרת ב־${runCities} ${runCities === 1 ? 'יעד' : 'יעדים'}` : 'נחיתת חירום!';
   $('rp-o-sub').textContent = close ? `עוד ${rem} מ׳ והיית נוחת ב${nc.he}.` : runCities ? `הנחיתה האחרונה: ${W.CITIES[city].he}. היעד הבא: ${nc.he}.` : `הגעת ל־${Math.floor((1 - rem / cityLen) * 100)}% מהדרך ל${nc.he}.`;
-  $('rp-o-score').textContent = fmt(score); $('rp-o-coins').textContent = fmt(runCoins); $('rp-o-cities').textContent = runCities;
+  countUp($('rp-o-score'), Math.floor(score), 900); countUp($('rp-o-coins'), runCoins, 700); $('rp-o-cities').textContent = runCities;
   $('rp-o-best').hidden = !best;
   const ns = $('rp-o-new'); ns.hidden = !newStamps.length;
   ns.textContent = newStamps.length ? `חותמות חדשות בדרכון: ${newStamps.map(c => W.CITIES[c].he).join(', ')}` : '';
@@ -372,20 +421,24 @@ function reachGate(){
 }
 
 /* ---------------- Controls ---------------- */
-function move(d){ const n = Math.max(0, Math.min(2, lane + d)); if (n === lane){ shake = .12; AU.play('bump'); return; } laneFrom = lane; lane = n; laneT = clock; }
-function jump(){ if (jet) return; if (!air || onRoof){ vy = 9.8; air = true; onRoof = false; slideT = 0; AU.play('jump'); } }
-function slide(){ if (jet) return; if (air && !onRoof){ vy = -22; slideT = .7; } else { slideT = .75; AU.play('slide'); } }
+function move(d){ const n = Math.max(0, Math.min(2, lane + d)); if (n === lane){ shake = .12; AU.play('bump'); return; } laneFrom = lane; lane = n; laneT = clock; leanV -= d * 2.2; }
+// the jump always covers about 12 m of street and peaks at 1.7 m: a short snappy hop when fast, a floaty one when slow
+function jump(){ if (jet) return false; if (!air || onRoof || coyote > 0){ const T2 = Math.max(.5, Math.min(.8, 12 / Math.max(1, speed))); jumpG = 8 * 1.7 / (T2 * T2); vy = 4 * 1.7 / T2; flipT = T2 * .85;
+  air = true; onRoof = false; coyote = 0; slideT = 0; stretch = .14; jumps++; flipOn = jumps % 3 === 0 && !reduce; flip = 0; AU.play('jump'); return true; } return false; }
+function slide(){ if (jet) return false; if (air && !onRoof){ vy = -22; jumpG = 30; slideT = .7; } else { slideT = .75; AU.play('slide'); } return true; }
+// a swipe a moment too early is remembered for 150 ms and done as soon as it is possible
+function act(a){ const ok = a === 'up' ? jump() : a === 'down' ? slide() : (move(a === 'right' ? 1 : -1), true); if (!ok){ bufA = a; bufT = .15; } }
 let sx = 0, sy = 0, swiped = true, pid = null;
 stage.addEventListener('pointerdown', e => { if (state !== 'play') return; sx = e.clientX; sy = e.clientY; swiped = false; pid = e.pointerId; });
 stage.addEventListener('pointermove', e => { if (pid !== e.pointerId || swiped || state !== 'play') return;
-  const dx = e.clientX - sx, dy = e.clientY - sy; if (Math.hypot(dx, dy) < 26) return; swiped = true;
-  if (Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? 1 : -1); else if (dy < 0) jump(); else slide(); });
+  const dx = e.clientX - sx, dy = e.clientY - sy; if (Math.hypot(dx, dy) < 22) return; swiped = true;
+  if (Math.abs(dx) > Math.abs(dy)) act(dx > 0 ? 'right' : 'left'); else act(dy < 0 ? 'up' : 'down'); });
 ['pointerup', 'pointercancel'].forEach(t => stage.addEventListener(t, () => { pid = null; }));
 document.addEventListener('keydown', e => {
   const k = e.key;
   if (state === 'play'){
     if (k === 'ArrowLeft' || k === 'a') move(-1); else if (k === 'ArrowRight' || k === 'd') move(1);
-    else if (k === 'ArrowUp' || k === 'w' || k === ' ') jump(); else if (k === 'ArrowDown' || k === 's') slide();
+    else if (k === 'ArrowUp' || k === 'w' || k === ' ') act('up'); else if (k === 'ArrowDown' || k === 's') act('down');
     else if (k === 'Escape' || k === 'p') pause(); else return;
     e.preventDefault();
   } else if (state === 'pause' && (k === 'Escape' || k === 'p')){ resume(); e.preventDefault(); }
@@ -402,7 +455,7 @@ function groundAt(){
 }
 function collect(o){
   o.o.visible = false; o.dead = true;
-  if (o.kind === 'coin'){ runCoins++; coinStreak++; coinStreakT = .6; AU.play('coin', coinStreak); score += 5 * mult; return; }
+  if (o.kind === 'coin'){ const cx = o.mag ? o.mx : LX[o.lane]; coinFlash(cx, o.y, -(o.s - travel)); sparkle(cx, o.y, -(o.s - travel), 6); coinBump(); runCoins++; coinStreak++; coinStreakT = .6; AU.play('coin', coinStreak); score += 5 * mult; return; }
   AU.play('power'); buzz(25); mission('powers', 1);
   if (o.kind === 'magnet'){ magnet = 9; pop('מגנט מטבעות'); }
   if (o.kind === 'shield'){ shield = 1; pop('מחלקה ראשונה · מגן'); }
@@ -430,12 +483,13 @@ function step(dt){
     px += (LX[lane] - px) * Math.min(1, dt * 15);
     if (jet > 0){ py += (5.4 - py) * Math.min(1, dt * 4); vy = 0; air = true; }
     else {
-      vy -= 30 * dt; py += vy * dt;
+      vy -= (vy > 0 ? jumpG : Math.max(jumpG, 30)) * dt; py += vy * dt;
       const g = state === 'play' ? groundAt() : 0;
-      if (py <= g){ if (air && vy < -4){ AU.play('land'); if (g > .5) mission('roofs', 1); squash = Math.min(.28, -vy * .02); puff(px, g, 0, 6); } py = g; vy = 0; air = false; onRoof = g > .5; }
-      else if (py > g + .05 && !air){ air = true; onRoof = false; }
+      if (py <= g){ if (air && vy < -4){ AU.play('land'); if (g > .5) mission('roofs', 1); squash = Math.min(.22, -vy * .016); puff(px, g, 0, 6); flipOn = false; flip = 0; } py = g; vy = 0; air = false; onRoof = g > .5; jumpG = 30; }
+      else if (py > g + .05 && !air){ air = true; onRoof = false; coyote = .1; }
     }
-    slideT = Math.max(0, slideT - dt);
+    slideT = Math.max(0, slideT - dt); coyote = Math.max(0, coyote - dt);
+    if (bufT > 0){ bufT -= dt; if (state === 'play' && bufA && !air){ const a = bufA; bufA = null; bufT = 0; act(a); } }
   }
   if (state === 'play'){
     // timers
@@ -472,22 +526,22 @@ function step(dt){
         if (o.kind === 'barrier' && o.lane === lane && py > .5) mission('jumps', 1);
         if (o.kind === 'sign' && o.lane === lane) mission('slides', 1);
         if (Math.abs(o.lane - lane) === 1 && o.lane === laneFrom && clock - laneT < .45 && !POW[o.kind]){
-          score += 50 * mult; pop(`כמעט! +${50 * mult}`); AU.play('close'); mission('close', 1);  }
+          score += 50 * mult; pop(`כמעט! +${50 * mult}`); AU.play('close'); mission('close', 1); if (!reduce) hitStop = .06; sparkle(px + (o.lane < lane ? -.5 : .5), .8, 0, 8, true); buzz(12); }
       }
     }
     for (let i = objs.length - 1; i >= 0; i--){ const o = objs[i]; if (o.dead || o.s < travel - 12){ o.o.visible = false; objs.splice(i, 1); } }
   }
-  if (state === 'dead'){ deadT += dt; }
+  if (state === 'dead' || state === 'revive'){ deadT += dt; }
   shake = Math.max(0, shake - dt);
 }
 
 /* place everything in the world relative to the suitcase (which stays at z = 0) */
-function render(rdt){ rdt = rdt || .016;
+function render(rdt, wdt){ rdt = rdt || .016; if (wdt == null) wdt = rdt;
   const z = s => -(s - travel);
   road.scroll(travel); SKY.tick(clock); SKY.follow(cam.position); street.position.z = travel;
   for (const o of objs){ if (o.dead) continue; const x = o.mag ? o.mx : LX[o.lane];
     o.o.position.set(x, o.y, z(o.s));
-    if (o.kind === 'coin') o.o.rotation.y = clock * 4 + o.s; else if (POW[o.kind]) o.o.position.y = o.y + Math.sin(clock * 3 + o.s) * .15; }
+    if (o.kind === 'coin'){ o.o.rotation.y = clock * 3.2 + o.s * .4; if (!o.mag) o.o.position.y = o.y + Math.sin(clock * 4 - (o.b || 0) * .7) * .1; } else if (POW[o.kind]) o.o.position.y = o.y + Math.sin(clock * 3 + o.s) * .15; }
   buildings.forEach((b, i) => { if (!b.free && b.s < travel - 20){ b.free = true; b.o.visible = false; FAC.clear(i); } });
   for (const l of lamps) if (!l.free && l.s < travel - 10){ l.free = true; l.o.visible = false; }
   for (const p of palms.concat(trees, decos)) if (!p.free && p.s < travel - 10){ p.free = true; p.o.visible = false; }
@@ -498,11 +552,24 @@ function render(rdt){ rdt = rdt || .016;
   // suitcase
   const u = player.userData, sliding = slideT > 0 && !air;
   player.position.set(px, py, 0);
-  u.tilt.rotation.z = (px - LX[lane]) * .22;
-  u.tilt.rotation.x += ((sliding ? -1.42 : (air ? -vy * .025 : 0)) - u.tilt.rotation.x) * .3;
-  if (state === 'dead'){ u.tilt.rotation.x = -Math.min(1.6, deadT * 5); u.tilt.rotation.y = deadT * 3; }
-  else u.tilt.rotation.y = 0;
-  u.bag.position.y = .72 + (!air && !sliding && state !== 'dead' ? Math.abs(Math.sin(clock * 17)) * .008 : 0);
+  // lean: a spring pushed by each lane change, so the bag tips into the turn and settles (no camera roll)
+  if (wdt > 0){ const kk = Math.min(wdt, .033); leanV += (-lean * 160 - leanV * 16) * kk; lean += leanV * kk;
+    // handle and tag: they lag behind the bag's motion and swing back
+    const acc = (vy - prevVy) / Math.max(wdt, .001); prevVy = vy;
+    spr.hv += (-spr.h * 220 - spr.hv * 14 - (air ? 0 : 0) + acc * .02 + leanV * 1.5) * kk; spr.h += spr.hv * kk;
+    spr.tv += (-spr.t * 60 - spr.tv * 3 + leanV * 4 + acc * .03 + Math.sin(clock * 9) * (state === 'play' && !air ? 2 : 0)) * kk; spr.t += spr.tv * kk;
+    wheelA -= (state === 'play' || state === 'menu' ? speed : 0) * wdt / .05; }
+  u.tilt.rotation.z = Math.max(-.32, Math.min(.32, lean * .5)) + (px - LX[lane]) * .08;
+  u.tilt.rotation.y = Math.max(-.2, Math.min(.2, lean * .3));
+  if (flipOn && air){ flip = Math.min(1, flip + wdt / flipT); if (flip >= 1){ flipOn = false; flip = 0; u.tilt.rotation.x += Math.PI * 2; } }
+  const flipX = flipOn ? -Math.PI * 2 * (1 - Math.pow(1 - flip, 3)) : 0;
+  u.tilt.rotation.x += ((sliding ? -1.42 : (air ? -vy * .02 : 0)) + flipX - u.tilt.rotation.x) * (flipOn && air ? 1 : .3);
+  if (state === 'dead' || state === 'revive' || state === 'over'){ u.tilt.rotation.x = -Math.min(1.6, deadT * 5); u.tilt.rotation.y = Math.min(deadT, .7) * 3; }
+  u.handle.rotation.x = Math.max(-.5, Math.min(.5, spr.h)); u.handle.rotation.z = Math.max(-.3, Math.min(.3, -leanV * .02));
+  u.tagP.rotation.x = Math.max(-.9, Math.min(.9, spr.t)); u.tagP.rotation.z = Math.max(-.6, Math.min(.6, spr.t * .6));
+  for (const w of u.wheels) w.rotation.x = wheelA;
+  u.bubble.material.uniforms.uT.value = clock;
+  u.bag.position.y = .72 + (!air && !sliding && state !== 'dead' ? Math.abs(Math.sin(clock * 28)) * .018 : 0);
   u.wings.visible = jet > 0; u.bubble.visible = shield > 0 || (invuln > 0 && Math.floor(clock * 12) % 2 === 0);
   u.shadow.position.set(px, groundAt0() + .03, 0); u.shadow.scale.setScalar(Math.max(.35, 1 - (py - groundAt0()) * .18));
   // camera
@@ -510,8 +577,13 @@ function render(rdt){ rdt = rdt || .016;
   const sh = state === 'dead' && shake > 0 && !reduce ? Math.sin(clock * 40) * shake * .25 : 0;
   const portrait = cam.aspect < .9, k = 1 - Math.exp(-rdt * 4);
   camX += (px * .3 - camX) * k; camY += (py * .22 - camY) * k;
-  cam.position.set(camX + sh, (portrait ? 3.5 : 3.2) + camY, portrait ? 7.1 : 6.6);
-  cam.lookAt(camX * .9, (portrait ? 1.6 : 1.35) + camY * .6, -14);
+  // after a crash the camera swings gently round the suitcase and moves in (a slow move, never a shake)
+  const crashed = state === 'dead' || state === 'revive' || (state === 'over' && orbit > 0);
+  orbit += ((crashed && !reduce ? 1 : 0) - orbit) * (1 - Math.exp(-rdt * (crashed ? 1.6 : 6)));
+  const ca = orbit * .44, dz = (portrait ? 7.1 : 6.6) * (1 - orbit * .3), dy = (portrait ? 3.5 : 3.2) - orbit * 1.1;
+  cam.position.set(camX + sh + Math.sin(ca) * dz, dy + camY, Math.cos(ca) * dz);
+  cam.lookAt(camX * .9 * (1 - orbit) + px * orbit, (portrait ? 1.6 : 1.35) * (1 - orbit) + .7 * orbit + camY * .6, -14 * (1 - orbit));
+  if (quality >= 1){ grade.saturation = .12 - orbit * .45; vig.darkness = .42 + orbit * .22; }
   // a wider lens as the speed builds (and a punch on boosts and near misses)
   const fast = state === 'play' ? Math.max(0, Math.min(1, (speed - 13.5) / 13)) : 0;
   const fovT = baseFov + fast * 2.5 + (jet > 0 ? 2 : 0);
@@ -524,7 +596,13 @@ function render(rdt){ rdt = rdt || .016;
 
   for (const d of dust){ if (d.t > d.life) { d.sp.visible = false; continue; } d.t += rdt; const k = d.t / d.life;
     d.sp.position.x += d.vx * rdt; d.sp.position.y += d.vy * rdt; d.sp.position.z += d.vz * rdt; d.sp.material.opacity = (1 - k) * .35; d.sp.scale.setScalar(.25 + k * .9); }
-  squash *= .82; u.bag.scale.set(1 + squash * .45, 1 - squash, 1 + squash * .45);
+  for (const d of sparks){ if (d.t > d.life){ d.sp.visible = false; continue; } d.t += rdt; const k = d.t / d.life;
+    d.vy -= 9 * rdt; d.sp.position.x += d.vx * rdt; d.sp.position.y += d.vy * rdt; d.sp.position.z += d.vz * rdt; d.sp.material.opacity = 1 - k; d.sp.scale.setScalar(d.s * (1 - k * .6)); }
+  for (const c of clothes){ if (!c.m.visible) continue; c.v.y -= 14 * wdt; c.m.position.addScaledVector(c.v, wdt); c.m.rotation.x += c.w.x * wdt; c.m.rotation.y += c.w.y * wdt; c.m.rotation.z += c.w.z * wdt;
+    if (c.m.position.y < .03){ c.m.position.y = .03; c.v.multiplyScalar(.4); c.v.y = Math.abs(c.v.y) * .3; c.w.multiplyScalar(.5); } }
+  for (const f of flash){ if (f.t > .22){ f.sp.visible = false; continue; } f.t += rdt; const k = f.t / .22; f.sp.material.opacity = (1 - k) * .9; f.sp.scale.setScalar(.6 + k * 1.4); }
+  const dk = Math.pow(.82, wdt * 60); squash *= dk; stretch *= Math.pow(.86, wdt * 60);
+  const sy = 1 - squash + stretch; u.bag.scale.set(1 + squash * .45 - stretch * .35, sy, 1 + squash * .45 - stretch * .35);
 }
 function groundAt0(){ return state === 'play' && onRoof ? py : 0; }
 
@@ -543,11 +621,12 @@ function updatePowers(){
     .map(([k, n]) => `<span class="pw" data-k="${k}"><svg aria-hidden="true"><use href="#i-${k}"/></svg>${n}</span>`).join('');
 }
 let popT;
+function coinBump(){ const e = $('rp-coins'); if (!e) return; const b = e.parentElement || e; b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); }
 function pop(t){ const p = $('rp-pop'); p.textContent = t; p.classList.remove('on'); void p.offsetWidth; p.classList.add('on'); clearTimeout(popT); popT = setTimeout(() => p.classList.remove('on'), 1100); }
 let toastT;
 function toast(t){ const el = $('rp-toast'); el.textContent = t; el.hidden = false; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => { el.classList.remove('on'); setTimeout(() => { el.hidden = true; }, 300); }, 2600); }
 
-const screens = ['rp-menu', 'rp-over', 'rp-pausep'];
+const screens = ['rp-menu', 'rp-over', 'rp-pausep', 'rp-revive'];
 function show(id){ screens.forEach(s => { $(s).hidden = s !== id; }); if (id === 'rp-menu') menu(); if (id === 'rp-over') state = 'over'; }
 function menu(){
   state = 'menu';
@@ -585,6 +664,8 @@ document.addEventListener('click', e => {
   if (act === 'play') start();
   else if (act === 'menu'){ reset(); show('rp-menu'); }
   else if (act === 'pause') pause();
+  else if (act === 'revive') doRevive();
+  else if (act === 'norevive'){ if (state === 'revive') endRun(); }
   else if (act === 'resume') resume();
   else if (act === 'pass') passport();
   else if (act === 'skins') skins();
@@ -607,10 +688,11 @@ function perf(dt){ if (HQ || state !== 'play' || quality === 0) return; if (perf
   if (perfT > 2.5){ const avg = perfSum / perfN; perfT = perfN = perfSum = 0; perfBad = avg > .027 ? perfBad + 1 : 0; if (perfBad >= 2){ perfBad = 0; setQuality(quality - 1); } } }
 function loop(now){
   const dt = Math.min(.05, (now - last) / 1000); last = now;
-  const sdt = slowT > 0 ? dt * .35 : dt; slowT = Math.max(0, slowT - dt);
+  // hit-stop (the world holds still for a few frames) and slow motion: the feel comes from time, not from shaking the camera
+  let sdt = dt; if (hitStop > 0){ hitStop -= dt; sdt = 0; } else if (slowT > 0){ slowT -= dt; sdt = dt * slowK; }
   if (state !== 'pause' && state !== 'boot') step(state === 'trans' ? 0 : sdt);
   if (state === 'trans'){ clock += dt; }
-  if (state !== 'boot'){ render(dt); if (state === 'play') hud();
+  if (state !== 'boot'){ render(dt, state === 'pause' ? 0 : sdt); if (state === 'play') hud();
     if (quality >= 1) composer.render(dt); else R.render(scene, cam);
     perf(dt); }
   requestAnimationFrame(loop);

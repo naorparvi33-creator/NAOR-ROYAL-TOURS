@@ -153,6 +153,22 @@
     </div>
   </section>
 
+  <!-- a second chance after a crash -->
+  <section id="rp-revive" class="screen revive" hidden aria-live="assertive">
+    <div class="card small">
+      <h2 id="rp-r-title" class="o-title">כל כך קרוב!</h2>
+      <p id="rp-r-sub" class="o-sub"></p>
+      <button type="button" class="cta rv-go" data-act="revive">
+        <svg class="rv-ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19"/><circle id="rp-r-ring" class="rv-arc" cx="22" cy="22" r="19"/></svg>
+        <span>ממשיכים מאותה נקודה</span>
+        <span class="rv-cost"><svg id="rp-r-coin" aria-hidden="true"><use href="#i-coin"/></svg><b id="rp-r-cost">חינם</b></span>
+      </button>
+      <button type="button" class="link" data-act="norevive">לא, תודה</button>
+    </div>
+  </section>
+
+  <div id="rp-flash" class="flash" aria-hidden="true"></div>
+
   <section id="rp-pausep" class="screen pausep" hidden>
     <div class="card small">
       <h2 class="o-title">הפסקה קצרה</h2>

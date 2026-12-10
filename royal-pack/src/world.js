@@ -19,7 +19,7 @@ function mat(hex, o){
   }
   return cache[key];
 }
-function add(g, geo, m, x, y, z){ const me = new T.Mesh(geo, m); me.position.set(x || 0, y || 0, z || 0); me.castShadow = true; g.add(me); return me; }
+function add(g, geo, m, x, y, z){ const me = new T.Mesh(geo, m); me.position.set(x || 0, y || 0, z || 0); g.add(me); return me; }
 const box = (g, w, h, d, m, x, y, z) => add(g, new T.BoxGeometry(w, h, d), m, x, y, z);
 const cyl = (g, rt, rb, h, seg, m, x, y, z) => add(g, new T.CylinderGeometry(rt, rb, h, seg), m, x, y, z);
 const cone = (g, r, h, seg, m, x, y, z) => add(g, new T.ConeGeometry(r, h, seg), m, x, y, z);
@@ -64,13 +64,6 @@ void main(){
   col = mix(col, uHor * 0.8, smoothstep(0.0, -0.2, d.y));
   float s = max(dot(d, uSun), 0.0);
   col += uSunC * (pow(s, 900.0) * 14.0 + pow(s, 24.0) * 0.45 + pow(s, 4.0) * 0.12) * (1.0 - uNight * 0.75);
-  if (d.y > 0.0){
-    vec2 uv = d.xz / (d.y + 0.15) * 1.3 + vec2(uTime * 0.006, uTime * 0.002);
-    float c = 0.0;
-    vec3 lit = mix(vec3(1.0), uSunC, 0.35) * (1.0 - uNight * 0.88) + uHor * 0.25;
-    vec3 shade = mix(uHor, uTop, 0.4) * 0.75;
-    col = mix(col, mix(shade, lit, smoothstep(0.3, 0.9, fbm(uv + 0.35)) * 0.6 + pow(s, 3.0) * 0.4), c * 0.9);
-  }
   if (uNight > 0.5){ vec2 g = floor(d.xz / (d.y + 0.35) * 260.0); float st = step(0.9965, hash(g)) * (0.6 + 0.4 * sin(uTime * 2.0 + hash(g + 3.1) * 40.0)); col += vec3(st) * smoothstep(0.05, 0.4, h) * 1.4; }
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
@@ -337,11 +330,12 @@ function bus(){
 }
 let coinGeo, coinMat;
 function coin(){
-  if (!coinGeo){ const s = new T.Shape(); s.absarc(0, 0, .34, 0, Math.PI * 2); const hole = new T.Path(); hole.absarc(0, 0, .2, 0, Math.PI * 2, true);
-    coinGeo = new T.ExtrudeGeometry(s, {depth:.04, bevelEnabled:true, bevelThickness:.03, bevelSize:.03, bevelSegments:2, curveSegments:24}); coinGeo.center();
-    coinMat = new T.MeshStandardMaterial({color:lin('#ffd25a'), metalness:.85, roughness:.25, emissive:lin('#d99a1c'), emissiveIntensity:.55}); }
-  const g = new T.Group(), m = new T.Mesh(coinGeo, coinMat); g.add(m);
-  const inner = new T.Mesh(new T.CylinderGeometry(.2, .2, .05, 20), coinMat); inner.rotation.x = Math.PI / 2; g.add(inner); return g;
+  if (!coinGeo){
+    const r = .42, pts = [[0, -.045], [r * .78, -.045], [r * .8, -.07], [r, -.06], [r * 1.03, 0], [r, .06], [r * .8, .07], [r * .78, .045], [0, .045]].map(([x, y]) => new T.Vector2(x, y));
+    coinGeo = new T.LatheGeometry(pts, 36); coinGeo.rotateX(Math.PI / 2);
+    coinMat = new T.MeshStandardMaterial({color:lin('#ffcf3a'), metalness:.9, roughness:.22, emissive:lin('#e09a10'), emissiveIntensity:.45});
+  }
+  const g = new T.Group(); g.add(new T.Mesh(coinGeo, coinMat)); return g;
 }
 const ICON = {
   magnet(c){ c.lineCap = 'round'; c.strokeStyle = '#d23b2f'; c.lineWidth = 22; c.beginPath(); c.arc(64, 58, 30, Math.PI, 0, true); c.stroke(); c.beginPath(); c.moveTo(34, 58); c.lineTo(34, 92); c.moveTo(94, 58); c.lineTo(94, 92); c.stroke(); c.strokeStyle = '#f4f1ea'; c.lineWidth = 22; c.beginPath(); c.moveTo(34, 86); c.lineTo(34, 100); c.moveTo(94, 86); c.lineTo(94, 100); c.stroke(); },
@@ -401,6 +395,8 @@ function suitcase(){
   const bandM = new T.MeshStandardMaterial({color:0x222222, roughness:.55, metalness:.2});
   const metal = mat('#d9d2c6', {r:.2, m:1}), gold = mat('#e2bd84', {r:.25, m:1}), rubber = mat('#151210', {r:.85});
   const bag = new T.Group(); bag.position.y = .72; tilt.add(bag);
+  const wheels = [], spokes = canvasTex(64, 16, (c, w, h) => { c.fillStyle = '#1a1714'; c.fillRect(0, 0, w, h); c.fillStyle = '#8a8178'; for (let i = 0; i < 4; i++) c.fillRect(i * 16 + 2, 0, 5, h); });
+  spokes.wrapS = T.RepeatWrapping; const wheelM = new T.MeshStandardMaterial({map:spokes, roughness:.7});
   const inner = new T.Group(); inner.scale.setScalar(.56); bag.add(inner);
   const W = 1.5, H = 2.1, D = .6, front = D / 2 + .07, top = H / 2 + .07, bottom = -H / 2 - .07;
   inner.add(slab(W, H, D, .24, .07, bodyM)); inner.add(slab(W + .035, H + .035, .05, .25, .035, bandM));
@@ -408,24 +404,28 @@ function suitcase(){
   [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([sx, sy]) => { const c = add(inner, new T.SphereGeometry(.13, 16, 12), bandM, sx * (W / 2 - .04), sy * (H / 2 - .04), 0); c.scale.set(1, 1, 1.9); });
   const badge = add(inner, new T.CylinderGeometry(.11, .11, .025, 32), gold, 0, H * .36, front + .02); badge.rotation.x = Math.PI / 2;
   const carry = add(inner, new T.TorusGeometry(.22, .045, 12, 32, Math.PI), rubber, 0, top, .1);
-  [-.42, .42].forEach(x => { cyl(inner, .034, .034, .82, 14, metal, x, top + .41, -.2); box(inner, .14, .06, .14, bandM, x, top + .02, -.2); });
-  const grip = cyl(inner, .065, .065, 1.0, 20, rubber, 0, top + .84, -.2); grip.rotation.z = Math.PI / 2;
+  const handle = new T.Group(); handle.position.set(0, top, -.2); inner.add(handle);
+  [-.42, .42].forEach(x => { cyl(handle, .034, .034, .82, 14, metal, x, .41, 0); box(inner, .14, .06, .14, bandM, x, top + .02, -.2); });
+  const grip = cyl(handle, .065, .065, 1.0, 20, rubber, 0, .84, 0); grip.rotation.z = Math.PI / 2;
   [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([sx, sz]) => { const hx = sx * (W / 2 - .16), hz = sz * (D / 2 - .06);
     cyl(inner, .08, .1, .1, 16, bandM, hx, bottom - .04, hz);
-    [-.045, .045].forEach(o => { const w = cyl(inner, .085, .085, .05, 18, rubber, hx + o, bottom - .15, hz); w.rotation.z = Math.PI / 2; }); });
+    [-.045, .045].forEach(o => { const w = cyl(inner, .085, .085, .05, 18, wheelM, hx + o, bottom - .15, hz); w.rotation.z = Math.PI / 2; wheels.push(w); }); });
   const tagTex = canvasTex(512, 300, (c) => { c.fillStyle = '#f5ebdb'; c.fillRect(6, 6, 500, 288); c.fillStyle = '#b07a45'; c.fillRect(6, 220, 500, 74);
     c.fillStyle = '#100d0a'; c.font = '700 50px "Bodoni Moda", Georgia, serif'; c.textAlign = 'center'; c.fillText('NAOR ROYAL', 256, 112);
     c.font = '600 30px "IBM Plex Mono", monospace'; c.fillStyle = '#6e6255'; c.fillText('T O U R S', 256, 166); c.fillStyle = '#fffcf7'; c.font = '600 34px "IBM Plex Mono", monospace'; c.fillText('TLV  →  WORLD', 256, 270); });
-  const tag = add(inner, new T.PlaneGeometry(.5, .29), new T.MeshStandardMaterial({map:tagTex, side:T.DoubleSide, roughness:.6}), .38, top - .25, .2); tag.rotation.y = -.25;
+  const tagP = new T.Group(); tagP.position.set(.38, top - .08, .2); tagP.rotation.y = -.25; inner.add(tagP);
+  const tag = add(tagP, new T.PlaneGeometry(.5, .29), new T.MeshStandardMaterial({map:tagTex, side:T.DoubleSide, roughness:.6}), 0, -.17, 0);
   inner.position.y = -.05;
   const wings = new T.Group(); wings.visible = false; bag.add(wings);
   const wm = mat('#fffcf7', {r:.3, m:.3}); [-1, 1].forEach(s => { const w = box(wings, .9, .05, .34, wm, s * .9, .05, 0); w.rotation.z = s * -.12; });
   box(wings, .5, .4, .05, wm, 0, .45, -.28);
-  const bubble = new T.Mesh(new T.SphereGeometry(1, 24, 16), new T.MeshBasicMaterial({color:lin('#ffd98a'), transparent:true, opacity:.2, depthWrite:false, blending:T.AdditiveBlending}));
+  const bubble = new T.Mesh(new T.SphereGeometry(1, 32, 20), new T.ShaderMaterial({transparent:true, depthWrite:false, blending:T.AdditiveBlending, uniforms:{uT:{value:0}},
+    vertexShader:'varying vec3 vN; varying vec3 vV; varying vec3 vP; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); vP = position; gl_Position = projectionMatrix * mv; }',
+    fragmentShader:'uniform float uT; varying vec3 vN; varying vec3 vV; varying vec3 vP; void main(){ float f = pow(1.0 - abs(dot(vN, vV)), 2.5); float hex = step(0.92, abs(sin(vP.y * 18.0 + uT * 2.0)) * abs(sin(atan(vP.z, vP.x) * 9.0))); gl_FragColor = vec4(vec3(1.0, 0.85, 0.54) * (f * 0.85 + hex * 0.12), 1.0); }'}));
   bubble.scale.set(.85, 1.05, .85); bubble.position.y = .75; bubble.visible = false; root.add(bubble);
   const sh = canvasTex(64, 64, (c) => { const gr = c.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(0,0,0,.45)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gr; c.fillRect(0, 0, 64, 64); });
   const shadow = new T.Mesh(new T.PlaneGeometry(1.3, .9), new T.MeshBasicMaterial({map:sh, transparent:true, depthWrite:false})); shadow.rotation.x = -Math.PI / 2; shadow.position.y = .02;
-  root.userData = {tilt, bag, bodyM, bandM, wings, bubble, shadow,
+  root.userData = {tilt, bag, bodyM, bandM, wings, bubble, shadow, handle, tagP, wheels,
     skin(k){ const s = SKINS[k] || SKINS.caramel; bodyM.color.copy(lin(s.body)); bandM.color.copy(lin(s.band)); bodyM.metalness = s.shine ? .7 : .02; bodyM.roughness = s.shine ? .25 : .32; }};
   return root;
 }

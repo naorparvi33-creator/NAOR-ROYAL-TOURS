@@ -188,3 +188,24 @@ body:has(#rp-hud:not([hidden])) .mute{display:none}
 .ios-steps svg{width:20px;height:20px;vertical-align:-4px;color:#1f6fb2}
 .ios-note{margin:0 0 16px;color:#6b5f52;font-size:14.5px}
 .rp-loading{position:absolute;inset:auto 0 calc(var(--sb,0px) + 18px);z-index:3;text-align:center;color:var(--gold);font-size:13px;letter-spacing:.04em;pointer-events:none}
+.coins.bump{animation:cbump .14s ease-out}.coins.bump svg{filter:drop-shadow(0 0 6px rgba(255,210,90,.9))}
+@keyframes cbump{0%{transform:scale(1)}40%{transform:scale(1.15)}100%{transform:scale(1)}}
+/* crash: a white flash and a small jolt of the score bar (the 3D camera never shakes) */
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:6}
+.flash.on{animation:flashA .4s ease-out}
+@keyframes flashA{0%{opacity:.85}100%{opacity:0}}
+.jolt{animation:jolt .16s linear}
+@keyframes jolt{25%{transform:translateX(2px)}50%{transform:translateX(-2px)}75%{transform:translateX(1px)}}
+/* second chance */
+.revive{background:radial-gradient(circle at 50% 45%,rgba(16,13,10,.15),rgba(16,13,10,.7))}
+.rv-go{display:flex;align-items:center;gap:10px;justify-content:center;width:100%}
+.rv-ring{width:34px;height:34px;flex:none;transform:rotate(-90deg)}
+.rv-ring circle{fill:none;stroke:rgba(16,13,10,.18);stroke-width:4}
+.rv-ring .rv-arc{stroke:currentColor;stroke-dasharray:119.4;stroke-dashoffset:0;stroke-linecap:round}
+.rv-arc.run{animation:rvA 3.6s linear forwards}
+@keyframes rvA{to{stroke-dashoffset:119.4}}
+.rv-cost{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:99px;background:rgba(16,13,10,.12);font:700 14px var(--f-body)}
+.rv-cost svg{width:16px;height:16px}
+.rv-cost svg[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){.rv-arc.run{animation:none}}
+.rv-go{font-size:18px}.rv-cost svg{transform:none}
