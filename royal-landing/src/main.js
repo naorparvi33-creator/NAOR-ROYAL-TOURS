@@ -117,7 +117,7 @@ const sky = new T.Mesh(new T.SphereGeometry(8000, 32, 16), skyM); sky.frustumCul
 /* the city on the horizon: the painting for each city (art/<code>.jpg). Its sky fills the sky, and the 3D sea or land
    meets it at the line where the painting's ground begins (H0, measured from the top). Colours of the sky, the haze and
    the fog are read from the painting itself, so the 3D world and the picture are one image. */
-const H0 = {tlv:.43, ath:.47, fco:.58, menu:.54};
+const H0 = {tlv:.43, ath:.47, fco:.58, menu:.54, dxb:.6, bud:.52, prg:.56, lhr:.56, ber:.57};
 let art = null;
 function sampleRow(img, y){ const c = document.createElement('canvas'); c.width = 16; c.height = 64; const g = c.getContext('2d'); g.drawImage(img, 0, 0, 16, 64);
   const row = Math.min(63, Math.max(0, Math.round(y * 64))), d = g.getImageData(0, row, 16, 1).data; let r = 0, gg = 0, b = 0; for (let i = 0; i < 64; i += 4){ r += d[i]; gg += d[i + 1]; b += d[i + 2]; }
@@ -436,7 +436,7 @@ function render(dt){
   // the world follows the camera
   sky.position.copy(cam.position); seaU.camP.value.copy(cam.position); seaU.uT.value = clock;
   if (art){ // the painting stands far ahead of the camera, its ground line on the horizon
-    const f = new T.Vector3(); cam.getWorldDirection(f); f.y = 0; f.normalize(); const D = 6000, H = 2 * D * Math.tan(cam.fov * Math.PI / 360) * 1.55;
+    const f = new T.Vector3(); cam.getWorldDirection(f); f.y = 0; f.normalize(); const D = 6000, H = 2 * D * Math.tan(cam.fov * Math.PI / 360) * 1.12;
     backdrop.scale.set(H * art.aspect, H, 1); backdrop.position.copy(cam.position).addScaledVector(f, D); backdrop.position.y = cam.position.y - (.5 - art.h0) * H;
     backdrop.lookAt(cam.position.x, backdrop.position.y, cam.position.z); }
   else { backdrop.position.x = cam.position.x * .9; backdrop.lookAt(cam.position.x, backdrop.position.y, cam.position.z); }
