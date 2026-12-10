@@ -212,3 +212,15 @@ body:has(#rp-hud:not([hidden])) .mute{display:none}
 /* the pass between cities no longer stops the game: it slides in over the top of the street */
 .board{background:none;pointer-events:none;place-items:start center;padding-top:calc(var(--st) + 84px)}
 .board .ticket{transform-origin:50% 0;scale:.8;box-shadow:0 18px 40px rgba(0,0,0,.35)}
+/* first run: a big, short instruction with an arrow that moves the way to swipe */
+.hint{position:absolute;left:0;right:0;top:38%;display:flex;flex-direction:column;align-items:center;gap:12px;pointer-events:none;z-index:3}
+.hint[hidden]{display:none}
+.hint b{font:700 clamp(26px,7.5vw,36px) var(--f-display);color:#fff;text-shadow:0 3px 16px rgba(0,0,0,.6);padding:6px 18px;border-radius:14px;background:rgba(16,13,10,.35)}
+.h-arrow{width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.92);box-shadow:0 6px 20px rgba(0,0,0,.35);position:relative}
+.h-arrow::after{content:'';position:absolute;inset:0;margin:auto;width:0;height:0;border:14px solid transparent;border-bottom:22px solid var(--ink);top:-14px}
+.hint[data-dir="left"] .h-arrow{animation:hl .8s ease-in-out infinite}.hint[data-dir="left"] .h-arrow::after{transform:rotate(-90deg)}
+.hint[data-dir="right"] .h-arrow{animation:hr .8s ease-in-out infinite}.hint[data-dir="right"] .h-arrow::after{transform:rotate(90deg)}
+.hint[data-dir="up"] .h-arrow{animation:hu .8s ease-in-out infinite}
+.hint[data-dir="down"] .h-arrow{animation:hd .8s ease-in-out infinite}.hint[data-dir="down"] .h-arrow::after{transform:rotate(180deg)}
+@keyframes hl{50%{transform:translateX(-36px)}}@keyframes hr{50%{transform:translateX(36px)}}@keyframes hu{50%{transform:translateY(-30px)}}@keyframes hd{50%{transform:translateY(30px)}}
+@media (prefers-reduced-motion:reduce){.h-arrow{animation:none!important}}

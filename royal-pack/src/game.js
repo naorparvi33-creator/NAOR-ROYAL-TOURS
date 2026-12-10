@@ -319,6 +319,32 @@ function place(kind, ln, s, extra){
 function coinLine(ln, s, n, y, arc){ for (let i = 0; i < n; i++){ const yy = arc ? y + Math.sin(i / (n - 1) * Math.PI) * 1.5 : y; place('coin', ln, s + i * 2.6, {y:yy, len:.6, b:i}); } }
 
 /* one row of obstacles: there is always a way through */
+/* the first run ever: a scripted street that teaches by doing. Time slows down at each new obstacle until the
+   right swipe is made, a hit only wobbles through, and the run always reaches the first new city. */
+let tutRun = false, teach = [], hintOn = '';
+function scriptRows(){
+  const b = cityStart;
+  coinLine(0, b + 34, 6, .9); coinLine(1, b + 20, 5, .9);
+  ['barrier', 'barrier', 'barrier'].forEach((k, l) => place(k, l, b + 70)); coinLine(0, b + 66, 4, .9, true);
+  ['sign', 'sign', 'sign'].forEach((k, l) => place(k, l, b + 104)); coinLine(0, b + 100, 5, .55);
+  place('car', 0, b + 140); place('car', 2, b + 140); coinLine(1, b + 134, 8, .9);
+  coinLine(0, b + 168, 5, .9); place('magnet', 1, b + 176); [0, 1, 2].forEach(l => coinLine(l, b + 186, 8, .9));
+  place('barrier', 0, b + 226); place('sign', 2, b + 240); coinLine(1, b + 222, 10, .9);
+  place('jet', 1, b + 262);
+  teach = [
+    {s:b + 34, dir:'left', txt:'החליקו שמאלה', done:() => lane === 0},
+    {s:b + 70, dir:'up', txt:'למעלה: קופצים', done:() => air && py > .3},
+    {s:b + 104, dir:'down', txt:'למטה: מחליקים', done:() => slideT > 0},
+    {s:b + 140, dir:'right', txt:'ימינה, לאמצע', done:() => lane === 1}];
+  return b + 300;
+}
+function hint(t, dir){ const h = $('rp-hint'); if (!h || hintOn === t) return; hintOn = t; h.hidden = !t; if (t){ h.querySelector('b').textContent = t; h.dataset.dir = dir; } }
+function tutStep(){
+  const k = teach.find(x => !x.ok); if (!k){ hint(''); return; }
+  if (k.done() && k.s - travel < 14){ k.ok = true; slowT = 0; hint(''); pop('מעולה!'); AU.play('power'); return; }
+  if (k.s < travel - 1){ k.ok = true; slowT = 0; hint(''); return; }
+  if (k.s - travel < 9){ slowT = .05; slowK = .22; hint(k.txt, k.dir); }
+}
 function makeRow(s){
   const lvl = cityIdx + (s - cityStart) / Math.max(1, cityLen), c = W.CITIES[city];
   const lanes = [0, 1, 2].sort(() => rnd() - .5);
@@ -359,7 +385,7 @@ function reset(){
 function start(){
   AU.start(); reset(); perfSkip = 3; state = 'play'; save.runs++; mission('runs', 1); persist();
   show(null); $('rp-hud').hidden = false; updatePowers();
-  if (!save.tut) tutorial();
+  tutRun = !save.tut; teach = []; hint('');
 }
 function tutorial(){
   const t = $('rp-tut'); t.hidden = false; t.dataset.step = '1';
@@ -367,12 +393,13 @@ function tutorial(){
   setTimeout(() => { t.hidden = true; save.tut = true; persist(); }, 5400);
 }
 function die(){
+  hint('');
   state = 'dead'; deadT = 0; shake = .5; if (!reduce){ hitStop = .12; slowT = .7; slowK = .25; } AU.play('crash'); buzz([60, 40, 90]);
   burst(); flashScreen(); const h = $('rp-hud'); h.classList.remove('jolt'); void h.offsetWidth; h.classList.add('jolt');
   setTimeout(() => { if (state === 'dead') (canRevive() ? offerRevive() : endRun()); }, reduce ? 300 : 1250);
 }
 /* a second chance: once a day it is free, otherwise it costs coins (more each time in the same run) */
-const reviveCost = () => (save.freeRev !== today && revives === 0) ? 0 : 150 * Math.pow(2, revives - (save.freeRev === today ? 0 : 1));
+const reviveCost = () => (save.freeRev !== today && revives === 0) ? 0 : 25 * Math.pow(2, revives - (save.freeRev === today ? 0 : 1));
 const canRevive = () => revives < 3 && (reviveCost() === 0 || save.bank + runCoins >= reviveCost());
 function offerRevive(){
   state = 'revive'; const c = reviveCost(), rem = Math.max(0, Math.ceil(cityEnd - travel));
@@ -431,9 +458,9 @@ function reachGate(){
   $('rp-b-mult').textContent = `× ${runCities + 2}`;
   b.hidden = false; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go');
   if (isNew){ save.visited[to] = today; newStamps.push(to); setTimeout(() => AU.play('stamp'), 900); }
-  runCities++; mult = 1 + runCities; persist();
+  runCities++; mult = 1 + runCities; if (tutRun){ save.tut = true; tutRun = false; hint(''); } persist();
   // the swap happens at once (behind the flash); the first obstacles of the new city come only after 70 m of open street
-  clearObjs(); cityIdx++; cityStart = travel; applyCity(to); perfSkip = 3; setTarget(); rowS = travel + 70; hero.position.y = reduce ? 0 : -60;
+  clearObjs(); cityIdx++; cityStart = travel; applyCity(to); perfSkip = 3; setTarget(); rowS = travel + 70; hero.position.y = reduce ? 0 : -18;
   setTimeout(() => { b.hidden = true; }, reduce ? 1200 : 2300);
 }
 
@@ -441,7 +468,7 @@ function reachGate(){
 function move(d){ const n = Math.max(0, Math.min(2, lane + d)); if (n === lane){ shake = .12; AU.play('bump'); return; } laneFrom = lane; lane = n; laneT = clock; leanV -= d * 2.2; }
 // the jump always covers about 12 m of street and peaks at 1.7 m: a short snappy hop when fast, a floaty one when slow
 function jump(){ if (jet) return false; if (!air || onRoof || coyote > 0){ const T2 = Math.max(.5, Math.min(.8, 12 / Math.max(1, speed))); jumpG = 8 * 1.7 / (T2 * T2); vy = 4 * 1.7 / T2; flipT = T2 * .85;
-  air = true; onRoof = false; coyote = 0; slideT = 0; stretch = .14; jumps++; flipOn = jumps % 3 === 0 && !reduce; flip = 0; AU.play('jump'); return true; } return false; }
+  air = true; onRoof = false; coyote = 0; slideT = 0; stretch = .14; jumps++; flipOn = jumps % 3 === 0 && !reduce && !objs.some(o => !o.dead && o.kind !== 'coin' && !POW[o.kind] && o.s - travel > 0 && o.s - travel < 15); flip = 0; AU.play('jump'); return true; } return false; }
 function slide(){ if (jet) return false; if (air && !onRoof){ vy = -22; jumpG = 30; slideT = .7; } else { slideT = .75; AU.play('slide'); } return true; }
 // a swipe a moment too early is remembered for 150 ms and done as soon as it is possible
 function act(a){ const ok = a === 'up' ? jump() : a === 'down' ? slide() : (move(a === 'right' ? 1 : -1), true); if (!ok){ bufA = a; bufT = .15; } }
@@ -481,6 +508,7 @@ function collect(o){
 }
 function hit(o){
   if (invuln > 0 || jet > 0) return;
+  if (tutRun && cityIdx === 0){ invuln = .8; o.o.visible = false; o.dead = true; leanV += 6; AU.play('bump'); buzz(30); pop('אוי! ממשיכים'); return; }
   if (shield){ shield = 0; invuln = 1; o.o.visible = false; o.dead = true; shake = .3; AU.play('bump'); buzz(40); pop('המגן הציל אותך'); updatePowers(); return; }
   die();
 }
@@ -488,10 +516,11 @@ function step(dt){
   clock += dt;
   if (state === 'menu'){ speed = 7; travel += speed * dt; }
   if (state === 'play'){
-    speed = Math.min(27, 13.5 + cityIdx * 1.7 + (travel - cityStart) * .0025) * (jet > 0 ? 1.3 : 1);
+    speed = (tutRun && cityIdx === 0 ? Math.min(13, 11 + travel * .005) : Math.min(27, 13.5 + cityIdx * 1.7 + (travel - cityStart) * .0025)) * (jet > 0 ? 1.3 : 1);
     travel += speed * dt; score += speed * dt * mult * .5;
     if (travel >= cityEnd) reachGate();
-    while (rowS < travel + 150 && rowS < cityEnd - 32) rowS = makeRow(rowS);
+    if (tutRun && cityIdx === 0) tutStep();
+    while (rowS < travel + 150 && rowS < cityEnd - 32) rowS = (tutRun && cityIdx === 0 && rowS < cityStart + 60) ? scriptRows() : makeRow(rowS);
     if (!gateObj.visible && cityEnd - travel < 170){ gateObj.visible = true; }
   }
   if (state === 'play' || state === 'menu') fillStreet();
@@ -525,7 +554,7 @@ function step(dt){
       if (o.mag){ o.s += (travel - o.s) * Math.min(1, dt * 9); o.mx = (o.mx == null ? ox : o.mx) + (px - (o.mx == null ? ox : o.mx)) * Math.min(1, dt * 9); o.y += (py + .8 - o.y) * Math.min(1, dt * 9); }
       const x = o.mag ? o.mx : ox, lat = Math.abs(px - x), near = Math.abs(o.s - travel) < o.len / 2 + .35;
       if (o.kind === 'coin' || POW[o.kind]){
-        if (near && lat < 1 && Math.abs(o.y - (py + .7)) < 1.3) collect(o);
+        if (near && lat < 1.1 && Math.abs(o.y - (py + .7)) < 1.5) collect(o);
       } else {
         const latHit = near && lat < 1.25;
         if (latHit){
@@ -587,7 +616,7 @@ function render(rdt, wdt){ rdt = rdt || .016; if (wdt == null) wdt = rdt;
   for (const w of u.wheels) w.rotation.x = wheelA;
   u.bubble.material.uniforms.uT.value = clock;
   u.bag.position.y = .72 + (!air && !sliding && state !== 'dead' ? Math.abs(Math.sin(clock * 28)) * .018 : 0);
-  u.wings.visible = jet > 0; u.bubble.visible = shield > 0 || (invuln > 0 && Math.floor(clock * 12) % 2 === 0);
+  u.wings.visible = jet > 0; u.bubble.visible = shield > 0; u.bag.visible = !(invuln > 0 && invuln < 50 && state === 'play' && Math.floor(clock * 16) % 2 === 0);
   u.shadow.position.set(px, groundAt0() + .03, 0); u.shadow.scale.setScalar(Math.max(.35, 1 - (py - groundAt0()) * .18));
   // camera
   // a calm camera: it glides after the suitcase instead of copying every move (only a crash shakes it, briefly)

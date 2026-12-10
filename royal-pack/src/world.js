@@ -288,12 +288,13 @@ function barrier(){
 let bannerTex;
 function sign(){
   const g = new T.Group(), post = mat('#2a2420', {r:.35, m:.8});
-  bannerTex = bannerTex || canvasTex(512, 160, (c, w, h) => { c.fillStyle = '#100d0a'; c.fillRect(0, 0, w, h); c.strokeStyle = '#e8c690'; c.lineWidth = 6; c.strokeRect(10, 10, w - 20, h - 20);
-    c.fillStyle = '#e8c690'; c.textAlign = 'center'; c.font = '700 64px "Bodoni Moda", Georgia, serif'; c.fillText('NAOR ROYAL', w / 2, 88);
-    c.font = '600 28px "IBM Plex Mono", monospace'; c.fillStyle = '#d8aa76'; c.fillText('T O U R S', w / 2, 128); });
+  // a road-works beam (the brand is never the thing you crash into: it lives on the gate and the suitcase)
+  bannerTex = bannerTex || canvasTex(512, 160, (c, w, h) => { c.fillStyle = '#ffc928'; c.fillRect(0, 0, w, h);
+    c.fillStyle = '#16120e'; for (let x = -160; x < w + 160; x += 64){ c.beginPath(); c.moveTo(x, 0); c.lineTo(x + 32, 0); c.lineTo(x - 8, 34); c.lineTo(x - 40, 34); c.fill(); c.beginPath(); c.moveTo(x, h - 34); c.lineTo(x + 32, h - 34); c.lineTo(x - 8, h); c.lineTo(x - 40, h); c.fill(); }
+    c.fillStyle = '#16120e'; c.textAlign = 'center'; c.direction = 'rtl'; c.font = '700 76px "Frank Ruhl Libre", "Heebo", serif'; c.strokeStyle = '#16120e'; c.lineWidth = 4; c.lineJoin = 'round'; c.strokeText('עבודות בדרך', w / 2, 106); c.fillText('עבודות בדרך', w / 2, 106); });
   [-1.05, 1.05].forEach(x => cyl(g, .06, .06, 2.7, 10, post, x, 1.35, 0));
   box(g, 2.2, 1.34, .1, post, 0, 1.75, -.02);
-  const face = box(g, 2.12, 1.26, .02, new T.MeshStandardMaterial({map:bannerTex, emissive:lin('#e8c690'), emissiveMap:bannerTex, emissiveIntensity:.35, roughness:.5}), 0, 1.75, .045);
+  const face = box(g, 2.12, 1.26, .02, new T.MeshStandardMaterial({map:bannerTex, emissive:lin('#ffffff'), emissiveMap:bannerTex, emissiveIntensity:.15, roughness:.5}), 0, 1.75, .045);
   face.castShadow = false;
   g.userData = {kind:'sign', low:1.08, len:.3}; return g;
 }
@@ -421,7 +422,7 @@ function suitcase(){
   box(wings, .5, .4, .05, wm, 0, .45, -.28);
   const bubble = new T.Mesh(new T.SphereGeometry(1, 32, 20), new T.ShaderMaterial({transparent:true, depthWrite:false, blending:T.AdditiveBlending, uniforms:{uT:{value:0}},
     vertexShader:'varying vec3 vN; varying vec3 vV; varying vec3 vP; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); vP = position; gl_Position = projectionMatrix * mv; }',
-    fragmentShader:'uniform float uT; varying vec3 vN; varying vec3 vV; varying vec3 vP; void main(){ float f = pow(1.0 - abs(dot(vN, vV)), 2.5); float hex = step(0.92, abs(sin(vP.y * 18.0 + uT * 2.0)) * abs(sin(atan(vP.z, vP.x) * 9.0))); gl_FragColor = vec4(vec3(1.0, 0.85, 0.54) * (f * 0.85 + hex * 0.12), 1.0); }'}));
+    fragmentShader:'uniform float uT; varying vec3 vN; varying vec3 vV; varying vec3 vP; void main(){ float f = pow(1.0 - abs(dot(vN, vV)), 2.5); float hex = step(0.92, abs(sin(vP.y * 18.0 + uT * 2.0)) * abs(sin(atan(vP.z, vP.x) * 9.0))); gl_FragColor = vec4(vec3(0.89, 0.71, 0.34) * (f * 0.6 + hex * 0.06), 1.0); }'}));
   bubble.scale.set(.85, 1.05, .85); bubble.position.y = .75; bubble.visible = false; root.add(bubble);
   const sh = canvasTex(64, 64, (c) => { const gr = c.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(0,0,0,.45)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gr; c.fillRect(0, 0, 64, 64); });
   const shadow = new T.Mesh(new T.PlaneGeometry(1.3, .9), new T.MeshBasicMaterial({map:sh, transparent:true, depthWrite:false})); shadow.rotation.x = -Math.PI / 2; shadow.position.y = .02;
