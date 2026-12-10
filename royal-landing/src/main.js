@@ -17,18 +17,18 @@ const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t
 /* ---------------- Cities: the approach, the weather and the light ---------------- */
 // wind: steady crosswind (m/s, + blows to the right), gust: strength of the bumps, birds: flocks on the approach
 const CITIES = [
-  {c:'TLV', he:'תל אביב', en:'Tel Aviv', sky:['#3b8fe0', '#ffd9b0'], sun:[14, '#ffc58a'], sea:'#2a7fb8', land:'#c9b98f', haze:'#f3d6b8', wind:0, gust:0, birds:0, clouds:.3, mood:'sunset'},
-  {c:'LCA', he:'לרנקה', en:'Larnaca', sky:['#2b8fd6', '#e6f4ff'], sun:[34, '#fff1dc'], sea:'#1f8fc0', land:'#d6c79c', haze:'#e8f2f8', wind:1.5, gust:.4, birds:1, clouds:.25, mood:'day'},
+  {c:'TLV', water:1, he:'תל אביב', en:'Tel Aviv', sky:['#3b8fe0', '#ffd9b0'], sun:[14, '#ffc58a'], sea:'#2a7fb8', land:'#c9b98f', haze:'#f3d6b8', wind:0, gust:0, birds:0, clouds:.3, mood:'sunset'},
+  {c:'LCA', water:1, he:'לרנקה', en:'Larnaca', sky:['#2b8fd6', '#e6f4ff'], sun:[34, '#fff1dc'], sea:'#1f8fc0', land:'#d6c79c', haze:'#e8f2f8', wind:1.5, gust:.4, birds:1, clouds:.25, mood:'day'},
   {c:'ATH', he:'אתונה', en:'Athens', sky:['#2f7fd8', '#dcefff'], sun:[30, '#fff0d6'], sea:'#2779b4', land:'#b9a77a', haze:'#e6eef6', wind:2.5, gust:.6, birds:1, clouds:.35, mood:'day'},
-  {c:'RHO', he:'רודוס', en:'Rhodes', sky:['#1f8fd6', '#d8f2ff'], sun:[24, '#ffe6c4'], sea:'#1c95c4', land:'#c8b58a', haze:'#e2f2fa', wind:3.5, gust:.8, birds:2, clouds:.3, mood:'day'},
+  {c:'RHO', water:1, he:'רודוס', en:'Rhodes', sky:['#1f8fd6', '#d8f2ff'], sun:[24, '#ffe6c4'], sea:'#1c95c4', land:'#c8b58a', haze:'#e2f2fa', wind:3.5, gust:.8, birds:2, clouds:.3, mood:'day'},
   {c:'FCO', he:'רומא', en:'Rome', sky:['#4b7cc8', '#ffc890'], sun:[12, '#ffb070'], sea:'#356f9e', land:'#9fa86a', haze:'#f4caa0', wind:3, gust:1, birds:2, clouds:.45, mood:'sunset'},
   {c:'PRG', he:'פראג', en:'Prague', sky:['#5a62a8', '#ffb490'], sun:[10, '#ffa070'], sea:'#3b5e7a', land:'#8c9a5e', haze:'#e8b4a0', wind:4, gust:1.2, birds:2, clouds:.6, mood:'sunset'},
   {c:'BUD', he:'בודפשט', en:'Budapest', sky:['#1b1f4a', '#e86a5a'], sun:[4, '#ff8a6a'], sea:'#22304e', land:'#3c4a38', haze:'#7a4a60', wind:3, gust:1.2, birds:1, clouds:.4, mood:'night'},
   {c:'BER', he:'ברלין', en:'Berlin', sky:['#3f82cc', '#e6eef6'], sun:[28, '#fff1dc'], sea:'#3a6a8a', land:'#8fa064', haze:'#dfe8f0', wind:5, gust:1.4, birds:3, clouds:.55, mood:'day'},
   {c:'LHR', he:'לונדון', en:'London', sky:['#5b84b8', '#e4e9ef'], sun:[22, '#fff0dc'], sea:'#4a6a86', land:'#7f9a5a', haze:'#d8dee6', wind:6, gust:1.8, birds:3, clouds:.8, mood:'day'},
-  {c:'DXB', he:'דובאי', en:'Dubai', sky:['#3d7fc4', '#ffd29a'], sun:[14, '#ffcf96'], sea:'#2b86a8', land:'#e0c08a', haze:'#f2d2a4', wind:5, gust:1.6, birds:2, clouds:.15, mood:'sunset'},
-  {c:'JFK', he:'ניו יורק', en:'New York', sky:['#14183e', '#d8607a'], sun:[3, '#ff8a7a'], sea:'#1a2a48', land:'#2c3a34', haze:'#6a4060', wind:6.5, gust:2, birds:3, clouds:.45, mood:'night'},
-  {c:'BAK', he:'באקו', en:'Baku', sky:['#1d1240', '#f07a50'], sun:[4, '#ff9060'], sea:'#20284a', land:'#4a3e34', haze:'#704a54', wind:8, gust:2.4, birds:3, clouds:.35, mood:'night'}
+  {c:'DXB', water:1, he:'דובאי', en:'Dubai', sky:['#3d7fc4', '#ffd29a'], sun:[14, '#ffcf96'], sea:'#2b86a8', land:'#e0c08a', haze:'#f2d2a4', wind:5, gust:1.6, birds:2, clouds:.15, mood:'sunset'},
+  {c:'JFK', water:1, he:'ניו יורק', en:'New York', sky:['#14183e', '#d8607a'], sun:[3, '#ff8a7a'], sea:'#1a2a48', land:'#2c3a34', haze:'#6a4060', wind:6.5, gust:2, birds:3, clouds:.45, mood:'night'},
+  {c:'BAK', water:1, he:'באקו', en:'Baku', sky:['#1d1240', '#f07a50'], sun:[4, '#ff9060'], sea:'#20284a', land:'#4a3e34', haze:'#704a54', wind:8, gust:2.4, birds:3, clouds:.35, mood:'night'}
 ];
 
 /* ---------------- Save ---------------- */
@@ -114,7 +114,22 @@ const skyM = new T.ShaderMaterial({side:T.BackSide, depthWrite:false, fog:false,
       c += sunC * (pow(s, 6.0) * 0.35 + pow(s, 64.0) * 0.8 + pow(s, 900.0) * 6.0); c = mix(c, hor * 0.92, smoothstep(0.02, -0.08, vD.y)); gl_FragColor = vec4(c, 1.0); }`});
 const sky = new T.Mesh(new T.SphereGeometry(8000, 32, 16), skyM); sky.frustumCulled = false; sky.renderOrder = -2; scene.add(sky);
 
-/* the city on the horizon: a painted backdrop (the AI art for each city replaces it when it is added to art/) */
+/* the city on the horizon: the painting for each city (art/<code>.jpg). Its sky fills the sky, and the 3D sea or land
+   meets it at the line where the painting's ground begins (H0, measured from the top). Colours of the sky, the haze and
+   the fog are read from the painting itself, so the 3D world and the picture are one image. */
+const H0 = {tlv:.43, ath:.47, fco:.58, menu:.54};
+let art = null;
+function sampleRow(img, y){ const c = document.createElement('canvas'); c.width = 16; c.height = 64; const g = c.getContext('2d'); g.drawImage(img, 0, 0, 16, 64);
+  const row = Math.min(63, Math.max(0, Math.round(y * 64))), d = g.getImageData(0, row, 16, 1).data; let r = 0, gg = 0, b = 0; for (let i = 0; i < 64; i += 4){ r += d[i]; gg += d[i + 1]; b += d[i + 2]; }
+  return new T.Color().setRGB(r / 16 / 255, gg / 16 / 255, b / 16 / 255, T.SRGBColorSpace); }
+function loadArt(name, onReady){ const img = new Image(); img.onload = () => { const t = new T.Texture(img); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true;
+  onReady({tex:t, img, h0:H0[name] || .45, aspect:img.width / img.height}); }; img.onerror = () => {}; img.src = `art/${name}.jpg`; }
+function useArt(a){ art = a; backdrop.material.map = a.tex; backdrop.material.needsUpdate = true;
+  // the 3D world takes its colours from the painting
+  const top = sampleRow(a.img, .03), hor = sampleRow(a.img, a.h0 - .04), haze = sampleRow(a.img, a.h0 - .005), ground = sampleRow(a.img, Math.min(.98, a.h0 + .1));
+  skyU.top.value.copy(top); skyU.hor.value.copy(hor); scene.fog.color.copy(haze); seaU.fogC.value.copy(haze);
+  if (!CITIES[city].water){ landM.color.copy(ground).multiplyScalar(.9); }
+  clouds.forEach((s, k) => { if (k < 16) s.visible = false; }); }
 const backdrop = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({transparent:true, fog:false, depthWrite:false}));
 backdrop.renderOrder = -1; scene.add(backdrop);
 function paintSkyline(city){
@@ -273,9 +288,11 @@ function applyCity(i){
   airport.userData.glass.emissiveIntensity = night ? 1.2 : 0;
   // the backdrop: the AI painting for this city if there is one, else the painted skyline
   const set = t => { backdrop.material.map = t; backdrop.material.needsUpdate = true; const a = t.image ? t.image.width / t.image.height : 4; const H = 2600; backdrop.scale.set(H * a, H, 1); };
-  set(paintSkyline(c));
-  const img = new Image(); img.onload = () => { if (city !== i) return; const t = new T.Texture(img); t.colorSpace = T.SRGBColorSpace; t.needsUpdate = true; art = true; set(t); backdrop.position.y = 900; }; img.onerror = () => {}; img.src = `art/${c.c.toLowerCase()}.jpg`;
-  art = false; backdrop.position.set(0, 300, -6200);
+  art = null; set(paintSkyline(c));
+  // sea cities fly in over water; the others over land that stretches to the painting
+  sea.visible = !!c.water; land.scale.set(c.water ? 1 : 14, c.water ? 1 : 8, 1); land.position.z = c.water ? -900 : -2000;
+  backdrop.position.set(0, 300, -6200);
+  if (state !== 'menu') loadArt(c.c.toLowerCase(), a => { if (city === i && state !== 'menu') useArt(a); });
   // clouds: some far for depth, some on the approach to fly through
   seed = i * 13 + 7; clouds.forEach((s, k) => { const far = k < 16; s.visible = rr() < c.clouds + (far ? .35 : 0);
     if (far){ const a = (rr() - .5) * 2.4; s.position.set(Math.sin(a) * 3800, 380 + rr() * 900, -Math.cos(a) * 3800 - 1200); s.scale.set(1400 + rr() * 900, 700 + rr() * 400, 1); }
@@ -283,7 +300,6 @@ function applyCity(i){
     s.material.color.copy(night ? lin('#6a5a7a') : c.mood === 'sunset' ? lin('#ffe0c8') : lin('#ffffff')); });
   $('rl-city').textContent = c.he;
 }
-let art = false;
 
 function resetFlight(){
   const c = CITIES[city];
@@ -419,7 +435,11 @@ function render(dt){
   cam.up.set(Math.sin(-P.roll * .12), 1, 0).normalize();
   // the world follows the camera
   sky.position.copy(cam.position); seaU.camP.value.copy(cam.position); seaU.uT.value = clock;
-  backdrop.position.x = cam.position.x * .9; backdrop.lookAt(cam.position.x, backdrop.position.y, cam.position.z);
+  if (art){ // the painting stands far ahead of the camera, its ground line on the horizon
+    const f = new T.Vector3(); cam.getWorldDirection(f); f.y = 0; f.normalize(); const D = 6000, H = 2 * D * Math.tan(cam.fov * Math.PI / 360) * 1.55;
+    backdrop.scale.set(H * art.aspect, H, 1); backdrop.position.copy(cam.position).addScaledVector(f, D); backdrop.position.y = cam.position.y - (.5 - art.h0) * H;
+    backdrop.lookAt(cam.position.x, backdrop.position.y, cam.position.z); }
+  else { backdrop.position.x = cam.position.x * .9; backdrop.lookAt(cam.position.x, backdrop.position.y, cam.position.z); }
   sun.target.position.set(P.x, 0, P.z - 10); sun.position.copy(skyU.sunD.value).multiplyScalar(300).add(sun.target.position);
   // runway lights: the rabbit runs toward the threshold twice a second, PAPI shows the slope
   const rb = rabbit.geometry.attributes.position; const k2 = Math.floor((clock * 2 % 1) * 26);
@@ -444,11 +464,15 @@ function pop(t, big){ const p = $('rl-pop'); p.textContent = t; p.classList.togg
 function buzz(p){ if (navigator.vibrate && !reduce) try { navigator.vibrate(p); } catch(e){} }
 
 function startFlight(i){
-  AU.start(); if (i != null) applyCity(i); resetFlight(); state = 'fly'; show(null);
+  AU.start(); menuWorld(false); state = 'fly'; if (i != null || art === menuArt) applyCity(i != null ? i : city); resetFlight(); state = 'fly'; show(null);
   camPos.set(P.x - 30, P.y + 30, P.z + 120); camLook.set(P.x, P.y, P.z - 60);
   pop(`גישה ל${CITIES[city].he}`, true);
   if (!save.tut){ setTimeout(() => { if (state === 'fly') hintOnce('גררו את האצבע: המטוס הולך אחריה'); }, 1200); setTimeout(() => { if (state === 'fly') hintOnce('עברו דרך הטבעות'); }, 6000); save.tut = true; persist(); }
 }
+let menuArt = null;
+function menuWorld(on){ [sea, land, strip, runway, airport, approach, rabbit, edge, thr, papiG, groundShadow].forEach(o => { o.visible = !on && (o !== sea || !!CITIES[city].water); });
+  clouds.forEach(c => { if (on) c.visible = false; });
+  if (on){ const go = a => { menuArt = a; if (state === 'menu') useArt(a); }; menuArt ? go(menuArt) : loadArt('menu', go); } }
 function hintOnce(t){ const h = $('rl-hint'); h.textContent = t; h.classList.add('on'); setTimeout(() => { if (h.textContent === t){ h.classList.remove('on'); h.textContent = ''; } }, 3200); }
 
 function arrival(first){
@@ -477,7 +501,7 @@ document.addEventListener('click', e => { const a = e.target.closest('[data-act]
   else if (act === 'map') mapScreen();
   else if (act === 'retry') startFlight();
   else if (act === 'next') startFlight(Math.min(city + 1, CITIES.length - 1));
-  else if (act === 'menu'){ state = 'menu'; applyCity(city); show('rl-menu'); }
+  else if (act === 'menu'){ state = 'menu'; applyCity(city); menuWorld(true); show('rl-menu'); }
   else if (act === 'mute'){ save.muted = !save.muted; persist(); AU.mute(save.muted); a.setAttribute('aria-pressed', save.muted); }
 });
 
@@ -485,6 +509,6 @@ document.addEventListener('click', e => { const a = e.target.closest('[data-act]
 let last = performance.now();
 function loop(now){ const dt = Math.min(.05, (now - last) / 1000); last = now; step(dt); render(dt); composer.render(dt); requestAnimationFrame(loop); }
 const fonts = document.fonts && document.fonts.ready ? Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))]) : Promise.resolve();
-fonts.then(() => { resize(); applyCity(0); state = 'menu'; step(0); camPos.set(P.x + 30, P.y + 2, P.z - 34); camLook.set(P.x - 2, P.y + 4, P.z + 4); show('rl-menu'); document.body.classList.add('ready'); requestAnimationFrame(loop); });
+fonts.then(() => { resize(); applyCity(0); state = 'menu'; menuWorld(true); step(0); camPos.set(P.x + 30, P.y + 2, P.z - 34); camLook.set(P.x - 2, P.y + 4, P.z + 4); show('rl-menu'); document.body.classList.add('ready'); requestAnimationFrame(loop); });
 
 if (location.hostname === 'localhost') window.__rl = {P, state:() => ({state, city, P:{...P}, touch}), city:i => applyCity(i), fly:i => startFlight(i), set:(k, v) => { stick[k] = v; }, skip:z => { P.z = z; P.y = ideal(z); P.x = 0; P.vy = -P.v * Math.tan(GS); }};
