@@ -333,7 +333,7 @@ function scriptRows(){
   place('jet', 1, b + 262);
   teach = [
     {s:b + 34, dir:'left', txt:'החליקו שמאלה', done:() => lane === 0},
-    {s:b + 70, dir:'up', txt:'למעלה: קופצים', done:() => air && py > .3},
+    {s:b + 70, dir:'up', txt:'למעלה: קופצים', done:() => air},
     {s:b + 104, dir:'down', txt:'למטה: מחליקים', done:() => slideT > 0},
     {s:b + 140, dir:'right', txt:'ימינה, לאמצע', done:() => lane === 1}];
   return b + 300;
