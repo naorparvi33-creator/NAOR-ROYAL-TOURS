@@ -1,6 +1,6 @@
 /* ROYAL PACK service worker: the whole game is stored on the phone at the first visit, then it runs from there,
    with or without internet. A new version downloads quietly in the background and is used from the next launch. */
-const VERSION = '8f1fd5e5115d';
+const VERSION = '279f8b350ea2';
 const CACHE = 'royal-pack-' + VERSION;
 const FILES = ["./","assets/css/fonts.css","assets/css/game.css","assets/fonts/bodonimoda-500-latin.woff2","assets/fonts/frankruhllibre-500-hebrew.woff2","assets/fonts/frankruhllibre-500-latin.woff2","assets/fonts/heebo-300-hebrew.woff2","assets/fonts/heebo-300-latin.woff2","assets/fonts/ibmplexmono-500-latin.woff2","assets/fonts/ibmplexmono-600-latin.woff2","assets/js/config.js","assets/js/rp.js","favicon.svg","img/icons/apple-180.png","img/icons/icon-192.png","img/icons/icon-512.png","img/icons/maskable-192.png","img/icons/maskable-512.png","img/og.jpg","manifest.webmanifest","robots.txt"];
 self.addEventListener('install', e => {

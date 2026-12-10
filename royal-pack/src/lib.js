@@ -3,5 +3,6 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as PP from 'postprocessing';
 import { N8AOPostPass } from 'n8ao';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 window.THREE = THREE;
-window.RPLIB = { GLTFLoader, PP, N8AOPostPass };
+window.RPLIB = { GLTFLoader, PP, N8AOPostPass, mergeGeometries };

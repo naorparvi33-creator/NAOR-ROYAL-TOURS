@@ -200,6 +200,21 @@ function coinFlash(x, y, z){ const f = flash[flashK++ % flash.length]; f.t = 0; 
 function puff(x, y, z, n, col){ for (let i = 0; i < n; i++){ const d = dust[dustK++ % dust.length]; d.t = 0; d.life = .45 + Math.random() * .4; d.sp.visible = true; d.sp.material.color.set(col || 0xd9cdb8);
   d.sp.position.set(x + (Math.random() - .5) * .5, y + .1, z + .2); d.vx = (Math.random() - .5) * 1.5; d.vy = .6 + Math.random() * 1.2; d.vz = 2 + Math.random() * 3; } }
 
+/* a tree or a planter is built from many small parts; merging the parts that share a material draws it in one go (looks the same, far lighter on a phone) */
+function bake(g){
+  g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), groups = new Map(), parts = [];
+  g.traverse(o => { if (!o.isMesh || o.isInstancedMesh || !o.visible || Array.isArray(o.material) || o.userData.keep) return;
+    let geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); geo.applyMatrix4(new T.Matrix4().multiplyMatrices(inv, o.matrixWorld));
+    const n = geo.attributes.position.count; if (!geo.attributes.normal) geo.computeVertexNormals(); if (!geo.attributes.uv) geo.setAttribute('uv', new T.BufferAttribute(new Float32Array(n * 2), 2));
+    Object.keys(geo.attributes).forEach(k => { if (k !== 'position' && k !== 'normal' && k !== 'uv') geo.deleteAttribute(k); }); geo.morphAttributes = {}; geo.clearGroups();
+    const key = o.material.uuid + (o.castShadow ? 's' : '') + (o.receiveShadow ? 'r' : ''); if (!groups.has(key)) groups.set(key, {m:o.material, cs:o.castShadow, rs:o.receiveShadow, geos:[]}); groups.get(key).geos.push(geo); parts.push(o); });
+  if (parts.length < 2) return g;
+  parts.forEach(o => o.parent.remove(o));
+  groups.forEach(v => { const me = new T.Mesh(window.RPLIB.mergeGeometries(v.geos), v.m); me.castShadow = v.cs; me.receiveShadow = v.rs; g.add(me); });
+  // empty groups left behind are dropped too
+  const empty = []; g.traverse(o => { if (o !== g && !o.isMesh && o.children.length === 0) empty.push(o); }); empty.forEach(o => o.parent && o.parent.remove(o));
+  return g;
+}
 /* pools: every object is built once and reused, so the game never stutters while it runs */
 function pool(make, n, recv, parent){ const a = []; for (let i = 0; i < n; i++){ const o = make(); o.visible = false; if (recv) o.traverse(m => { if (m.isMesh) m.receiveShadow = true; }); (parent || scene).add(o); a.push(o); } return a; }
 let P = null, decos = [], decoS = 0, buildings = [], lamps = [], palms = [], trees = [], gateObj, landmarks = {};
@@ -208,9 +223,9 @@ function buildPools(){
     magnet:pool(() => W.power('magnet'), 2), shield:pool(() => W.power('shield'), 2), jet:pool(() => W.power('jet'), 2)};
   buildings = pool(W.building, 60, 1, street).map(o => ({o, s:-1e9, side:1, free:true}));
   lamps = pool(W.lamp, 20, 0, street).map(o => ({o, s:-1e9, free:true}));
-  palms = pool(() => W.palm(1), 18, 0, street).map(o => ({o, s:-1e9, free:true}));
-  trees = pool(W.tree, 18, 0, street).map(o => ({o, s:-1e9, free:true}));
-  let dk = 0; decos = pool(() => W.deco(dk++), 24, 0, street).map((o, i) => ({o, s:-1e9, free:true, k:i % 4}));
+  palms = pool(() => bake(W.palm(1)), 18, 0, street).map(o => ({o, s:-1e9, free:true}));
+  trees = pool(() => bake(W.tree()), 18, 0, street).map(o => ({o, s:-1e9, free:true}));
+  let dk = 0; decos = pool(() => bake(W.deco(dk++)), 24, 0, street).map((o, i) => ({o, s:-1e9, free:true, k:i % 4}));
   gateObj = W.gate(); gateObj.visible = false; scene.add(gateObj);
   // only things that stand on the street cast a shadow (buildings, coins and sprites do not: cheaper and cleaner)
   const cast = o => o.traverse(m => { if (m.isMesh) m.castShadow = true; });
@@ -407,7 +422,8 @@ function resume(){ if (state !== 'pause') return; show(null); state = 'play'; }
 
 /* the gate: boarding pass, new stamp, next city */
 function reachGate(){
-  state = 'trans'; transT = 0; AU.play('gate'); buzz(30);
+  // no pause: a white flash hides the swap, the run carries straight on into the new city and the pass slides over the top
+  AU.play('gate'); buzz(30); flashScreen();
   const from = city, to = nextCity, isNew = !save.visited[to], c = W.CITIES[to];
   const b = $('rp-board');
   $('rp-b-from').textContent = from; $('rp-b-fromhe').textContent = W.CITIES[from].he; $('rp-b-to').textContent = to; $('rp-b-tohe').textContent = c.he;
@@ -416,8 +432,9 @@ function reachGate(){
   b.hidden = false; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go');
   if (isNew){ save.visited[to] = today; newStamps.push(to); setTimeout(() => AU.play('stamp'), 900); }
   runCities++; mult = 1 + runCities; persist();
-  setTimeout(() => { clearObjs(); cityIdx++; cityStart = travel; applyCity(to); perfSkip = 3; setTarget(); rowS = travel + 55; }, 600);
-  setTimeout(() => { b.hidden = true; if (state === 'trans') state = 'play'; }, reduce ? 1200 : 2300);
+  // the swap happens at once (behind the flash); the first obstacles of the new city come only after 70 m of open street
+  clearObjs(); cityIdx++; cityStart = travel; applyCity(to); perfSkip = 3; setTarget(); rowS = travel + 70; hero.position.y = reduce ? 0 : -60;
+  setTimeout(() => { b.hidden = true; }, reduce ? 1200 : 2300);
 }
 
 /* ---------------- Controls ---------------- */
@@ -538,7 +555,7 @@ function step(dt){
 /* place everything in the world relative to the suitcase (which stays at z = 0) */
 function render(rdt, wdt){ rdt = rdt || .016; if (wdt == null) wdt = rdt;
   const z = s => -(s - travel);
-  road.scroll(travel); SKY.tick(clock); SKY.follow(cam.position); street.position.z = travel;
+  road.scroll(travel); hero.position.y += (0 - hero.position.y) * (1 - Math.exp(-rdt * 1.4)); SKY.tick(clock); SKY.follow(cam.position); street.position.z = travel;
   for (const o of objs){ if (o.dead) continue; const x = o.mag ? o.mx : LX[o.lane];
     o.o.position.set(x, o.y, z(o.s));
     if (o.kind === 'coin'){ o.o.rotation.y = clock * 3.2 + o.s * .4; if (!o.mag) o.o.position.y = o.y + Math.sin(clock * 4 - (o.b || 0) * .7) * .1; } else if (POW[o.kind]) o.o.position.y = o.y + Math.sin(clock * 3 + o.s) * .15; }

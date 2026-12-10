@@ -229,8 +229,8 @@ function building(){
   const geo = new T.BoxGeometry(1, 1, 1); geo.translate(0, .5, 0);
   const body = new T.Mesh(geo, [m, m, roofTop, roofTop, m, m]); body.castShadow = true; body.receiveShadow = true; g.add(body);
   const ledgeM = new T.MeshStandardMaterial({color:0xffffff, roughness:.8});
-  const ledge = new T.Mesh(new T.BoxGeometry(1, 1, 1), ledgeM); ledge.castShadow = true; ledge.receiveShadow = true; g.add(ledge);
-  const band = new T.Mesh(new T.BoxGeometry(1, 1, 1), ledgeM); band.castShadow = true; band.receiveShadow = true; g.add(band);
+  const ledge = new T.Mesh(new T.BoxGeometry(1, 1, 1), ledgeM); ledge.receiveShadow = true; g.add(ledge);
+  const band = new T.Mesh(new T.BoxGeometry(1, 1, 1), ledgeM); band.receiveShadow = true; g.add(band);
   const roofM = new T.MeshStandardMaterial({color:0x993322, roughness:.75});
   const roof = new T.Mesh(new T.ConeGeometry(.75, .5, 4), roofM); roof.rotation.y = Math.PI / 4; roof.castShadow = true; g.add(roof);
   // things on the roof: air conditioners, water tanks, a stair hut
@@ -265,7 +265,7 @@ function styleBuilding(b, city, rnd){
   u.band.visible = style === 'stone' || style === 'brick'; u.band.scale.set(w + .2, .35, d + .2); u.band.position.y = 4.15;
   u.roof.visible = !!city.roof && style !== 'glass';
   if (u.roof.visible){ u.roofM.color.copy(lin(city.roof)); u.roof.scale.set(w * .98, h * .12 + 1.8, d * .98); u.roof.position.y = h + .2 + (h * .12 + 1.8) * .25; }
-  u.ac.forEach((o, i) => { o.visible = !u.roof.visible && (i < 3 ? rnd() < .75 : rnd() < .5); o.position.set((rnd() - .5) * (w - 2.6), h + .5 + (i === 2 ? .3 : 0) + (i === 3 ? .7 : 0), (rnd() - .5) * (d - 2.6)); });
+  u.ac.forEach((o, i) => { o.visible = false; /* rooftop units cannot be seen from the street camera */ o.position.set((rnd() - .5) * (w - 2.6), h + .5 + (i === 2 ? .3 : 0) + (i === 3 ? .7 : 0), (rnd() - .5) * (d - 2.6)); });
   u.style = style; u.w = w; u.h = h;
   b.userData.depth = d; return w;
 }
