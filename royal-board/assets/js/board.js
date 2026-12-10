@@ -4,7 +4,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const C = window.NRT_CONFIG || {};
-const PRIZE = Object.assign({code:'ROYAL50', amount:50, need:40000}, C.boardPrize || {});
+const PRIZE = Object.assign({code:'ROYAL250', amount:250}, C.boardPrize || {});
 const WA = String(C.whatsapp || '').replace(/\D/g, '');
 const ROUND = 30;
 const fmt = n => '₪' + Math.round(n).toLocaleString('en-US');
@@ -119,12 +119,34 @@ function newFlight(r, steps = 2){
   setText(r.city, d.en.padEnd(9), steps); setText(r.price, String(r.reg).padStart(4), steps);
   setState(r, 'idle', '');
 }
+/* ---------- the journey: 7 destinations, each one harder ---------- */
+const byArt = a => DEST.find(d => d.art === a);
+// win: how long a deal stays [start, end of the level], gap: seconds between deals, max: deals at once,
+// cancel: cancelled flights, fake: chance a gold row is a fake, dbl: chance of a group deal (two taps), fog: no glow
+const LEVELS = [
+  {d:'ath', time:20, need:15000,  win:[1.1, .85], gap:[1.0, .75], max:[1, 1], cancel:0,  fake:0,   dbl:0,   fog:0, sup:0,
+   intro:'תפסו את הדילים הזהובים', rule:'דיל זהוב = לוחצים. מחיר מלא = לא נוגעים'},
+  {d:'fco', time:20, need:22000,  win:[.95, .75], gap:[.9, .65], max:[1, 2], cancel:1,  fake:0,   dbl:0,   fog:0, sup:.08,
+   intro:'זהירות: טיסות מבוטלות', rule:'שורה אדומה "בוטלה" = לא לגעת'},
+  {d:'prg', time:20, need:32000, win:[.85, .65], gap:[.7, .5],  max:[2, 2], cancel:1,  fake:0,   dbl:0,   fog:0, sup:.1,
+   intro:'שני דילים בבת אחת', rule:'הלוח מהיר יותר. שני דילים יחד'},
+  {d:'bud', time:20, need:45000, win:[.85, .65], gap:[.7, .5],  max:[2, 2], cancel:1,  fake:0,   dbl:.35, fog:0, sup:.1,
+   intro:'דיל קבוצתי ×2', rule:'שורה עם ×2 = לוחצים פעמיים מהר'},
+  {d:'ber', time:20, need:40000, win:[.8, .6],  gap:[.65, .45], max:[2, 3], cancel:1,  fake:.3,  dbl:.2,  fog:0, sup:.1,
+   intro:'דילים מזויפים!', rule:'זהוב עם נורה אדומה "מזויף" = לא לגעת'},
+  {d:'lhr', time:20, need:48000, win:[.8, .6],  gap:[.65, .45], max:[2, 3], cancel:1,  fake:.25, dbl:.2,  fog:1, sup:.1,
+   intro:'ערפל בלונדון', rule:'השורות לא נדלקות. רק המחיר והנורה'},
+  {d:'dxb', time:20, need:52000, win:[.6, .42], gap:[.5, .32], max:[3, 3], cancel:1.4, fake:.3, dbl:.25, fog:0, sup:.15,
+   intro:'הטיסה האחרונה', rule:'הכל ביחד, במהירות מטורפת. 250 ₪ על הקו'}
+];
+LEVELS.forEach(L => { L.dest = byArt(L.d); });
+
 function spawnDeal(r, d, live){
-  const sup = live && elapsed > 6 && Math.random() < .12;
-  r.sup = sup; r.deal = nine(r.reg * (sup ? rnd(.1, .16) : rnd(.28, .45)));
-  r.t = r.t0 = lerp(1.25, .62, d) * (sup ? .78 : 1);
+  const sup = live && Math.random() < L.sup, fake = live && !sup && Math.random() < L.fake, dbl = live && !sup && !fake && Math.random() < L.dbl;
+  r.sup = sup; r.fake = fake; r.hits = dbl ? 2 : 1; r.deal = nine(r.reg * (sup ? rnd(.1, .16) : rnd(.28, .45)));
+  r.t = r.t0 = (live ? lerp(L.win[0], L.win[1], d) : 1.4) * (sup ? .8 : 1) * (dbl ? 1.15 : 1);
   setText(r.price, String(r.deal).padStart(4), 1, 1.8, 14);
-  setState(r, sup ? 'deal super' : 'deal', sup ? 'סופר!' : 'דיל!');
+  setState(r, 'deal' + (sup ? ' super' : '') + (fake ? ' fake' : '') + (dbl ? ' dbl' : ''), fake ? 'מזויף' : dbl ? '×2' : sup ? 'סופר!' : 'דיל!');
   if (live) AU.deal(sup);
 }
 function spawnCancel(r, d){
@@ -132,26 +154,29 @@ function spawnCancel(r, d){
 }
 
 /* ---------- game state ---------- */
-const SAVE_KEY = 'royal-board-v1';
+const SAVE_KEY = 'royal-board-v2';
 let save = {}; try { save = JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; } catch (e) {}
 const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
 
-let state = 'attract', timeLeft = ROUND, elapsed = 0, saved = 0, shown = 0, streak = 0, bestStreak = 0, caught = 0, missed = 0, errors = 0,
-    bestDeal = null, dealT = 1, cancelT = 4, tickS = 0, lastDeal = null, clockMin = 20 * 60 + 45, artT = 0, lastMult = 1;
+let state = 'attract', lvl = 0, L = LEVELS[0], lives = 3, total = 0, timeLeft = 20, elapsed = 0, saved = 0, shown = 0, streak = 0, bestStreak = 0,
+    caught = 0, missed = 0, errors = 0, bestDeal = null, dealT = 1, cancelT = 4, tickS = 0, lastDeal = null, clockMin = 20 * 60 + 45,
+    artT = 0, lastMult = 1, noWin = false;
 const mult = () => 1 + .25 * Math.min(Math.max(streak - 1, 0), 8);
 
 function tap(r){
   AU.init();
   if (state !== 'play') return;
   if (r.state.startsWith('deal')){
-    const base = r.reg - r.deal, gain = base * mult();
+    if (r.fake){ penalty(r, 3, 'מזויף! ‎−3 שנ׳'); setState(r, 'gone', 'מזויף'); r.next = .5; return; }
+    if (r.hits > 1){ r.hits--; r.st.textContent = '×1'; AU.flap(1.4); vib(6); floatText(r, 'עוד אחת!', 'gold'); return; }
+    const base = (r.reg - r.deal) * (r.el.classList.contains('dbl') ? 2 : 1), gain = base * mult();
     streak++; bestStreak = Math.max(bestStreak, streak); caught++;
     saved += gain;
-    if (!bestDeal || base > bestDeal.base) bestDeal = {d:r.d, reg:r.reg, deal:r.deal, base};
+    if (!bestDeal || r.reg - r.deal > bestDeal.base) bestDeal = {d:r.d, reg:r.reg, deal:r.deal, base:r.reg - r.deal};
     AU.caught(streak); vib(14); burst(r, r.sup); floatText(r, '+' + fmt(gain), 'gold' + (r.sup ? ' big' : ''));
-    if (streak === 5 || streak === 10 || streak === 15) say(streak === 5 ? 'רצף של 5! 🔥' : streak === 10 ? 'רצף של 10! מטורף' : 'מחלקה ראשונה! 👑');
-    showArt(r.d);
+    if (streak === 5 || streak === 10 || streak === 15) say(streak === 5 ? 'רצף של 5! 🔥' : streak === 10 ? 'רצף של 10! מטורף' : 'רצף של 15! 👑');
     setState(r, 'booked', 'נתפס!'); setText(r.city, 'BOOKED   ', 0, 1.6, 16); r.next = .7;
+    if (!noWin && saved >= L.need) levelWon();
   } else if (r.state === 'cancel'){ penalty(r, 3, 'בוטלה! ‎−3 שנ׳');
   } else if (r.state === 'idle'){ penalty(r, 1.5, 'מחיר מלא! ‎−1.5 שנ׳'); }
 }
@@ -190,20 +215,27 @@ function say(txt, ms = 1300){ const h = $('hint'); h.textContent = txt; clearTim
 
 let artFront = 0;
 function showArt(d){
-  if (!d || !d.art) return; const url = `art/${d.art}.jpg`, L = document.querySelectorAll('#bg .art');
-  if (L[artFront].dataset.u === url) return;
-  const nx = L[1 - artFront]; nx.style.backgroundImage = `url(${url})`; nx.dataset.u = url;
-  nx.classList.remove('on'); void nx.offsetWidth; nx.classList.add('on'); L[artFront].classList.remove('on'); artFront = 1 - artFront;
+  if (!d || !d.art) return; const url = `art/${d.art}.jpg`, Ls = document.querySelectorAll('#bg .art');
+  if (Ls[artFront].dataset.u === url) return;
+  const nx = Ls[1 - artFront]; nx.style.backgroundImage = `url(${url})`; nx.dataset.u = url;
+  nx.classList.remove('on'); void nx.offsetWidth; nx.classList.add('on'); Ls[artFront].classList.remove('on'); artFront = 1 - artFront;
 }
 
 /* ---------- HUD ---------- */
-const H = {saved:$('saved'), tbar:$('tbar'), tnum:$('tnum'), combo:$('combo'), timer:document.querySelector('.timer'), clock:$('clock')};
+const H = {saved:$('saved'), need:$('needk'), stat:$('savedstat'), tbar:$('tbar'), tnum:$('tnum'), combo:$('combo'), timer:document.querySelector('.timer'),
+  clock:$('clock'), lvl:$('lvl'), lives:$('lives'), board:$('board')};
 function bump(el){ el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+const planes = n => '✈'.repeat(Math.max(0, n)) + '<i>' + '✈'.repeat(Math.max(0, 3 - n)) + '</i>';
+function hudLevel(){
+  H.lvl.textContent = `שלב ${lvl + 1}/7 · ${L.dest.he}`; H.lives.innerHTML = planes(lives);
+  H.need.textContent = 'יעד ' + fmt(L.need); H.saved.textContent = fmt(0); H.stat.classList.remove('met');
+}
 function hud(dt){
   const prev = Math.round(shown); shown += (saved - shown) * Math.min(1, dt * 9); if (Math.abs(saved - shown) < 1) shown = saved;
   if (Math.round(shown) !== prev) H.saved.textContent = fmt(shown);
-  H.tbar.style.transform = `scaleX(${Math.max(0, timeLeft / ROUND)})`; H.tnum.textContent = Math.ceil(Math.max(0, timeLeft));
+  H.tbar.style.transform = `scaleX(${Math.max(0, timeLeft / L.time)})`; H.tnum.textContent = Math.ceil(Math.max(0, timeLeft));
   H.timer.classList.toggle('low', state === 'play' && timeLeft <= 5);
+  H.stat.style.setProperty('--p', Math.min(1, shown / L.need));
   const m = mult(); if (m !== lastMult){ H.combo.textContent = '×' + (m % 1 ? m.toFixed(2).replace(/0$/, '') : m); if (m > lastMult) bump(H.combo); lastMult = m; }
 }
 
@@ -215,112 +247,152 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 function update(dt){
-  const play = state === 'play', d = play ? Math.min(1, elapsed / 27) : .05;
+  const play = state === 'play', d = play ? Math.min(1, elapsed / (L.time * .85)) : .05;
   if (play){
     elapsed += dt; timeLeft -= dt;
     clockMin += dt * 2; const cm = Math.floor(clockMin) % 1440; H.clock.textContent = String(cm / 60 | 0).padStart(2, '0') + ':' + String(cm % 60).padStart(2, '0');
     if (timeLeft <= 5 && timeLeft > 0 && Math.ceil(timeLeft) !== tickS){ tickS = Math.ceil(timeLeft); AU.tick(); }
-    if (timeLeft <= 0){ timeLeft = 0; hud(dt); finish(); return; }
+    if (timeLeft <= 0){ timeLeft = 0; hud(dt); levelLost(); return; }
   } else if (state === 'attract'){
     artT -= dt; if (artT <= 0){ showArt(pick(ARTS)); artT = 4.5; }
   }
-  if (state === 'over'){ hud(dt); return; }
+  if (state !== 'play' && state !== 'attract'){ hud(dt); return; }
 
+  const flapGap = play ? lerp(2.2, 1.0, Math.min(1, lvl / 6)) : 2.4;
   for (const r of ROWS){
-    if (r.state === 'idle'){ r.next -= dt; if (r.next <= 0){ newFlight(r, 2); r.next = lerp(2.4, 1.2, d) * rnd(.7, 1.3); } }
+    if (r.state === 'idle'){ r.next -= dt; if (r.next <= 0){ newFlight(r, 2); r.next = flapGap * rnd(.7, 1.3); } }
     else if (r.state.startsWith('deal')){
       r.t -= dt; r.win.style.transform = `scaleX(${Math.max(0, r.t / r.t0)})`;
       if (r.t <= 0){
-        if (play){ streak = 0; missed++; AU.miss(); }
-        setState(r, 'gone', 'נגמר'); setText(r.price, String(r.reg).padStart(4), 1, 1.4, 12); r.next = .55;
+        if (play && !r.fake){ streak = 0; missed++; AU.miss(); }
+        setState(r, 'gone', r.fake ? '' : 'נגמר'); setText(r.price, String(r.reg).padStart(4), 1, 1.4, 12); r.next = .5;
       }
     }
-    else if (r.state === 'cancel'){ r.t -= dt; if (r.t <= 0){ newFlight(r, 3); r.next = lerp(2.2, 1.1, d); } }
-    else { r.next -= dt; if (r.next <= 0){ newFlight(r, 3); r.next = lerp(2.2, 1.1, d) * rnd(.7, 1.3); } }
+    else if (r.state === 'cancel'){ r.t -= dt; if (r.t <= 0){ newFlight(r, 3); r.next = flapGap; } }
+    else { r.next -= dt; if (r.next <= 0){ newFlight(r, 3); r.next = flapGap * rnd(.7, 1.3); } }
   }
 
   dealT -= dt;
   if (dealT <= 0){
-    const live = ROWS.filter(r => r.state.startsWith('deal')).length, max = play ? 1 + (d > .3) + (d > .7) : 1;
+    const live = ROWS.filter(r => r.state.startsWith('deal')).length, max = play ? Math.round(lerp(L.max[0], L.max[1], d)) : 1;
     const idle = ROWS.filter(r => r.state === 'idle' && r !== lastDeal);
     if (live < max && idle.length){ const r = pick(idle); lastDeal = r; spawnDeal(r, d, play); }
-    dealT = (play ? lerp(1.15, .5, d) : 2.4) * rnd(.7, 1.3);
+    dealT = (play ? lerp(L.gap[0], L.gap[1], d) : 2.4) * rnd(.7, 1.3);
   }
-  if (play && elapsed > 3){
+  if (play && L.cancel && elapsed > 1.5){
     cancelT -= dt;
     if (cancelT <= 0){
       const idle = ROWS.filter(r => r.state === 'idle');
-      if (idle.length > 2 && ROWS.filter(r => r.state === 'cancel').length < 1 + (d > .6)) spawnCancel(pick(idle), d);
-      cancelT = lerp(3.2, 1.3, d) * rnd(.7, 1.3);
+      if (idle.length > 2 && ROWS.filter(r => r.state === 'cancel').length < 1 + (d > .5)) spawnCancel(pick(idle), d);
+      cancelT = lerp(2.6, 1.3, d) / L.cancel * rnd(.7, 1.3);
     }
   }
   hud(dt);
 }
 
-/* ---------- start and end ---------- */
-function start(){
-  AU.init(); AU.chime(); vib(10);
-  state = 'play'; timeLeft = ROUND; elapsed = 0; saved = 0; shown = 0; streak = 0; bestStreak = 0; caught = 0; missed = 0; errors = 0;
-  bestDeal = null; dealT = .9; cancelT = 4; tickS = 0; clockMin = 20 * 60 + 45; lastMult = 0;
-  H.saved.textContent = fmt(0);
-  ROWS.forEach((r, i) => { newFlight(r, 4); r.next = rnd(.8, 2); });
-  $('start').classList.add('hidden'); $('end').classList.add('hidden');
-  say('תפסו את השורות הזהובות!', 1800);
+/* ---------- the journey ---------- */
+const scr = id => ['start', 'mid', 'end'].forEach(s => $(s).classList.toggle('hidden', s !== id));
+function startRun(){ AU.init(); lives = 3; total = 0; lvl = 0; bestStreak = 0; bestDeal = null; beginLevel(); }
+function beginLevel(){
+  L = LEVELS[lvl]; state = 'intro'; scr(null);
+  timeLeft = L.time; elapsed = 0; saved = 0; shown = 0; streak = 0; caught = 0; missed = 0; errors = 0;
+  dealT = .6; cancelT = 2.5; tickS = 0; lastMult = 0; hudLevel(); hud(0);
+  H.board.classList.toggle('fog', !!L.fog); showArt(L.dest); AU.chime(); vib(10);
+  const lines = ['STAGE ' + (lvl + 1), L.dest.en, '', 'TARGET', String(L.need), ''];
+  ROWS.forEach((r, i) => { setState(r, 'idle', ''); r.fake = false; setText(r.city, lines[i].padEnd(9), 3, 1.3, 20); setText(r.price, '    ', 1); });
+  say(L.intro + ': ' + L.rule, 3200);
+  const cd = ['3', '2', '1', 'GO'];
+  cd.forEach((c, k) => setTimeout(() => { if (state !== 'intro') return; setText(ROWS[5].city, ('    ' + c).padEnd(9), 1, 1.6, 0); AU.tick(); }, 1500 + k * 650));
+  setTimeout(() => { if (state !== 'intro') return; state = 'play'; ROWS.forEach(r => { newFlight(r, 3); r.next = rnd(.6, 1.6); }); }, 1500 + 4 * 650);
 }
 const FAREWELL = ['THANK YOU', 'FOR', 'FLYING', 'NAOR', 'ROYAL', 'TOURS'];
-function finish(){
-  state = 'over'; AU.over(); vib([20, 60, 20]);
-  ROWS.forEach((r, i) => setTimeout(() => { setState(r, 'idle', ''); setText(r.city, FAREWELL[i].padEnd(9), 3, 1.2, 20); setText(r.price, '    ', 1); }, i * 110));
-  setTimeout(showPass, 1500);
+function boardMessage(lines){ ROWS.forEach((r, i) => setTimeout(() => { setState(r, 'idle', ''); setText(r.city, (lines[i] || '').padEnd(9), 3, 1.2, 20); setText(r.price, '    ', 1); }, i * 100)); }
+function routeHTML(upTo, failed){
+  return LEVELS.map((l, i) => `<span class="${i < upTo ? 'done' : i === upTo ? (failed ? 'fail' : 'now') : ''}">${l.dest.he}</span>`).join('<b>✈</b>');
 }
-function showPass(){
-  const won = saved >= PRIZE.need, record = saved > (save.best || 0);
-  if (record) save.best = Math.round(saved); if (won) save.won = true; save.plays = (save.plays || 0) + 1; persist();
-  $('e-saved').textContent = fmt(saved);
-  $('e-record').textContent = record && save.plays > 1 ? 'שיא אישי חדש!' : '';
-  $('e-caught').textContent = caught; $('e-streak').textContent = bestStreak;
-  $('e-class').textContent = saved >= PRIZE.need ? 'ראשונה' : saved >= PRIZE.need * .5 ? 'עסקים' : 'תיירים';
-  const bd = bestDeal || {d:pick(ARTS)};
-  $('pimg').style.backgroundImage = bd.d.art ? `url(art/${bd.d.art}.jpg)` : `url(art/${pick(ARTS).art}.jpg)`;
+function levelWon(){
+  state = 'between'; total += saved; save.bestLevel = Math.max(save.bestLevel || 0, lvl + 1); persist();
+  AU.fanfare(); vib([15, 40, 15]); boardMessage(['LANDED', L.dest.en, '', 'ON TIME', '', '']);
+  if (lvl === LEVELS.length - 1){ setTimeout(() => showPass(true), 1600); return; }
+  setTimeout(() => {
+    const nx = LEVELS[lvl + 1];
+    $('m-img').style.backgroundImage = `url(art/${L.dest.art}.jpg)`;
+    $('m-title').textContent = `נחתתם ב${L.dest.he}! ✈`;
+    $('m-line').textContent = `חסכתם ${fmt(saved)} ועמדתם ביעד ${Math.ceil(timeLeft)} שניות לפני סגירת השער`;
+    $('m-next').innerHTML = ''; $('m-next').append(Object.assign(document.createElement('b'), {textContent:`הבא: ${nx.dest.he} · ${nx.intro}`}), document.createElement('br'), nx.rule, document.createElement('br'), 'יעד: ' + fmt(nx.need));
+    $('m-route').innerHTML = routeHTML(lvl + 1, false); $('m-lives').innerHTML = 'כרטיסים: ' + planes(lives);
+    $('m-go').textContent = `טיסת המשך ל${nx.dest.he} ✈`; $('m-go').onclick = () => { lvl++; beginLevel(); };
+    scr('mid');
+  }, 1300);
+}
+function levelLost(){
+  state = 'between'; lives--; AU.over(); vib([20, 60, 20]);
+  boardMessage(['MISSED', 'FLIGHT', '', 'GATE', 'CLOSED', '']);
+  if (lives <= 0){ setTimeout(() => showPass(false), 1500); return; }
+  setTimeout(() => {
+    $('m-img').style.backgroundImage = `url(art/${L.dest.art}.jpg)`;
+    $('m-title').textContent = 'פספסתם את הטיסה';
+    $('m-line').textContent = `חסכתם ${fmt(saved)} מתוך ${fmt(L.need)}. חסרו ${fmt(L.need - saved)}`;
+    $('m-next').textContent = lives === 1 ? 'נשאר לכם כרטיס אחרון. עוד פספוס וחוזרים להתחלה' : 'עוד ניסיון על אותו יעד';
+    $('m-route').innerHTML = routeHTML(lvl, true); $('m-lives').innerHTML = 'כרטיסים: ' + planes(lives);
+    $('m-go').textContent = `לנסות שוב: ${L.dest.he}`; $('m-go').onclick = beginLevel;
+    scr('mid');
+  }, 1300);
+}
+function showPass(won){
+  state = 'over'; boardMessage(FAREWELL);
+  const reached = won ? 7 : lvl;
+  save.plays = (save.plays || 0) + 1; if (won) save.won = true; const record = reached > (save.bestRun || 0); if (record) save.bestRun = reached; persist();
+  $('e-label').textContent = won ? 'השלמתם את כל המסע!' : 'הגעתם עד';
+  $('e-saved').textContent = won ? 'דובאי 👑' : (lvl ? `שלב ${lvl + 1}: ${L.dest.he}` : `שלב 1: ${L.dest.he}`);
+  $('e-record').textContent = record && save.plays > 1 && !won ? 'שיא אישי חדש!' : '';
+  $('e-caught').textContent = fmt(total + (won ? 0 : saved)); $('e-streak').textContent = bestStreak;
+  $('e-class').textContent = won ? 'ראשונה' : lvl >= 4 ? 'עסקים' : 'תיירים';
+  $('pimg').style.backgroundImage = `url(art/${(won ? LEVELS[6] : L).dest.art}.jpg)`;
+  $('e-route').innerHTML = routeHTML(won ? 7 : lvl, !won);
   $('e-best').innerHTML = '';
   if (bestDeal){
     const s = document.createElement('span');
-    s.append('הדיל הכי טוב שתפסתם: ' + bestDeal.d.he + ' ב־', Object.assign(document.createElement('b'), {textContent:fmt(bestDeal.deal)}),
-      ' במקום ' + fmt(bestDeal.reg));
+    s.append('הדיל הכי טוב שתפסתם: ' + bestDeal.d.he + ' ב־', Object.assign(document.createElement('b'), {textContent:fmt(bestDeal.deal)}), ' במקום ' + fmt(bestDeal.reg));
     $('e-best').appendChild(s);
   }
   $('e-win').classList.toggle('hidden', !won);
   if (won){
-    AU.fanfare();
+    AU.fanfare(); setTimeout(() => AU.fanfare(), 500);
     $('e-amt').textContent = fmt(PRIZE.amount); $('e-code').textContent = PRIZE.code;
-    const msg = `היי, שיחקתי בלוח הטיסות של NAOR ROYAL TOURS, חסכתי ${fmt(saved)} וזכיתי בקוד הנחה ${PRIZE.code}. אשמח לשמוע על דיל!`;
+    const msg = `היי, השלמתי את כל 7 השלבים בלוח הטיסות של NAOR ROYAL TOURS וזכיתי בקוד הנחה ${PRIZE.code} של ${fmt(PRIZE.amount)}. אשמח לשמוע על דיל!`;
     const a = $('e-claim'); if (WA){ a.href = `https://wa.me/${WA}?text=${encodeURIComponent(msg)}`; a.style.display = ''; } else a.style.display = 'none';
     $('e-lose').textContent = '';
   } else {
-    $('e-lose').textContent = `עוד ${fmt(PRIZE.need - saved)} וזכיתם בקוד הנחה של ${fmt(PRIZE.amount)}`;
+    $('e-lose').textContent = `רק מי שמגיע לדובאי זוכה ב־${fmt(PRIZE.amount)} הנחה. עוד מסע?`;
   }
-  $('end').classList.remove('hidden');
+  scr('end');
 }
 async function share(){
   const url = location.href.split('#')[0];
-  const text = `חסכתי ${fmt(saved)} בלוח הטיסות של NAOR ROYAL TOURS ✈ תצליחו לנצח אותי?`;
+  const text = save.won ? `השלמתי את כל 7 השלבים בלוח הטיסות של NAOR ROYAL TOURS 👑 תצליחו גם?`
+    : `הגעתי לשלב ${state === 'over' ? lvl + 1 : 1} בלוח הטיסות של NAOR ROYAL TOURS ✈ רק מי שמגיע לדובאי זוכה ב־${fmt(PRIZE.amount)} הנחה. תצליחו?`;
   if (navigator.share){ try { await navigator.share({text, url}); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
   window.open(`https://wa.me/?text=${encodeURIComponent(text + '\n' + url)}`, '_blank', 'noopener');
 }
 
-$('go').addEventListener('click', start);
-$('again').addEventListener('click', start);
+$('go').addEventListener('click', startRun);
+$('again').addEventListener('click', startRun);
 $('share').addEventListener('click', share);
 $('mute').addEventListener('click', () => { muted = !muted; $('mute').textContent = muted ? '🔇' : '🔊'; });
-$('need').textContent = fmt(PRIZE.need); $('amt').textContent = fmt(PRIZE.amount);
-if (save.best) $('best').textContent = 'השיא שלכם: ' + fmt(save.best);
+$('amt').textContent = fmt(PRIZE.amount);
+$('s-route').innerHTML = routeHTML(0, false);
+if (save.bestRun) $('best').textContent = save.won ? 'כבר השלמתם את המסע 👑' : `השיא שלכם: שלב ${save.bestRun + 1} מתוך 7`;
+H.lvl.textContent = '7 יעדים · 3 כרטיסים'; H.lives.innerHTML = planes(3); H.need.textContent = 'יעד';
 
 ROWS.forEach(r => newFlight(r, 6));
 showArt(pick(ARTS)); artT = 4.5;
 requestAnimationFrame(frame);
 
 if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){
-  window.__rb = {get state(){ return state; }, get saved(){ return saved; }, get timeLeft(){ return timeLeft; }, ROWS, tap, start,
-    stats:() => ({saved:Math.round(saved), caught, missed, errors, bestStreak})};
+  window.__rb = {get state(){ return state; }, get saved(){ return saved; }, get lvl(){ return lvl; }, get timeLeft(){ return timeLeft; }, ROWS, tap,
+    start:startRun, level(i, nw = true){ noWin = nw; lives = 3; lvl = i; beginLevel(); }, set noWin(v){ noWin = v; },
+    win(){ lvl = 6; L = LEVELS[6]; showPass(true); },
+    stats:() => ({lvl:lvl + 1, saved:Math.round(saved), need:L.need, caught, missed, errors, bestStreak})};
 }
 })();

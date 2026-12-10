@@ -17,8 +17,9 @@
   <header class="top">
     <button class="mute" id="mute" aria-label="השתקה">🔊</button>
     <div class="brand">NAOR ROYAL TOURS</div>
+    <div class="lvlbar"><span id="lvl"></span><span class="lives" id="lives"></span></div>
     <div class="hud" id="hud">
-      <div class="stat"><span class="k">חסכתם</span><b id="saved">₪0</b></div>
+      <div class="stat goal" id="savedstat"><span class="k" id="needk">יעד</span><b id="saved">₪0</b><i class="gbar"></i></div>
       <div class="timer"><div class="tbar"><i id="tbar"></i></div><span id="tnum">30</span></div>
       <div class="stat"><span class="k">קומבו</span><b id="combo">×1</b></div>
     </div>
@@ -39,15 +40,28 @@
 <section class="screen" id="start">
   <div class="card">
     <h1>DEPARTURES</h1>
-    <p class="sub">לוח הטיסות השתגע.<br>תפסו כמה שיותר דילים ב־30 שניות.</p>
+    <p class="sub">7 יעדים. כל אחד קשה מהקודם.<br>מי שמגיע לדובאי זוכה ב־<b id="amt"></b> הנחה.</p>
+    <div class="route" id="s-route"></div>
     <ul class="rules">
-      <li><b class="lamp g"></b><span><b>שורה זהובה = דיל.</b> לחצו עליה מהר, לפני שהיא נעלמת</span></li>
-      <li><b class="lamp r"></b><span><b>טיסה שבוטלה:</b> לא לגעת. עולה 3 שניות</span></li>
-      <li><b class="lamp n"></b><span><b>מחיר מלא:</b> לא לגעת. עולה שנייה וחצי</span></li>
+      <li><b class="lamp g"></b><span><b>שורה זהובה = דיל.</b> לוחצים מהר, לפני שהיא נעלמת</span></li>
+      <li><b class="lamp r"></b><span><b>אדום = לא לגעת.</b> טיסה מבוטלת או דיל מזויף. עולה 3 שניות</span></li>
+      <li><b class="lamp n"></b><span><b>מחיר מלא = לא לגעת.</b> עולה שנייה וחצי</span></li>
     </ul>
-    <p class="prize">חסכו <b id="need"></b> וזכו בקוד הנחה של <b id="amt"></b> לחופשה הבאה</p>
+    <p class="prize">בכל שלב יש יעד חיסכון ו־20 שניות. יש לכם 3 כרטיסים לכל המסע. נגמרו? חוזרים לאתונה.</p>
     <button class="btn gold" id="go">המראה ✈</button>
     <p class="best" id="best"></p>
+  </div>
+</section>
+
+<section class="screen hidden" id="mid">
+  <div class="card mid">
+    <div class="mimg" id="m-img"></div>
+    <h2 id="m-title"></h2>
+    <p class="mline" id="m-line"></p>
+    <div class="route" id="m-route"></div>
+    <p class="mnext" id="m-next"></p>
+    <p class="mlives" id="m-lives"></p>
+    <button class="btn gold" id="m-go"></button>
   </div>
 </section>
 
@@ -58,14 +72,15 @@
       <div class="ptitle"><span>BOARDING PASS</span><small>NAOR ROYAL TOURS</small></div>
     </div>
     <div class="pass-body">
-      <div class="big"><span>חסכתם בסיבוב הזה</span><b id="e-saved">₪0</b><em id="e-record"></em></div>
+      <div class="big"><span id="e-label">הגעתם עד</span><b id="e-saved"></b><em id="e-record"></em></div>
+      <div class="route light" id="e-route"></div>
       <div class="grid">
-        <div><span>דילים</span><b id="e-caught">0</b></div>
+        <div><span>חסכתם במסע</span><b id="e-caught">0</b></div>
         <div><span>רצף שיא</span><b id="e-streak">0</b></div>
         <div><span>מחלקה</span><b id="e-class">תיירים</b></div>
       </div>
       <div class="bestdeal" id="e-best"></div>
-      <div class="win hidden" id="e-win">
+      <div class="pwin hidden" id="e-win">
         <span>זכיתם בקוד הנחה של <b id="e-amt"></b></span>
         <div class="code" id="e-code"></div>
         <a class="btn gold" id="e-claim" target="_blank" rel="noopener">לממש בוואטסאפ</a>
@@ -75,7 +90,7 @@
     </div>
     <div class="tear"></div>
     <div class="pass-foot">
-      <button class="btn gold" id="again">עוד סיבוב</button>
+      <button class="btn gold" id="again">מסע חדש</button>
       <button class="btn ghost" id="share">לאתגר חבר</button>
     </div>
     <div class="barcode"></div>
