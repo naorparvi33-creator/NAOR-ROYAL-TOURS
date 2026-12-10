@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#07080b">
+<title>DEPARTURES · NAOR ROYAL TOURS</title>
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="assets/css/fonts.css">
+<link rel="stylesheet" href="assets/css/board.css">
+</head>
+<body>
+<div id="bg" aria-hidden="true"><div class="art on"></div><div class="art"></div><div class="shade"></div></div>
+
+<main id="app">
+  <header class="top">
+    <button class="mute" id="mute" aria-label="השתקה">🔊</button>
+    <div class="brand">NAOR ROYAL TOURS</div>
+    <div class="hud" id="hud">
+      <div class="stat"><span class="k">חסכתם</span><b id="saved">₪0</b></div>
+      <div class="timer"><div class="tbar"><i id="tbar"></i></div><span id="tnum">30</span></div>
+      <div class="stat"><span class="k">קומבו</span><b id="combo">×1</b></div>
+    </div>
+  </header>
+
+  <section class="board" id="board">
+    <div class="bhead"><span class="dep">DEPARTURES</span><span class="he">המראות</span><span class="clock" id="clock">20:45</span></div>
+    <div class="cols"><span>DESTINATION</span><span>PRICE</span><span>STATUS</span></div>
+    <div id="rows"></div>
+  </section>
+
+  <p class="hint" id="hint"></p>
+  <p class="legal">המחירים במשחק להמחשה בלבד ואינם הצעה</p>
+</main>
+
+<div id="fx" aria-hidden="true"></div>
+
+<section class="screen" id="start">
+  <div class="card">
+    <h1>DEPARTURES</h1>
+    <p class="sub">לוח הטיסות השתגע.<br>תפסו כמה שיותר דילים ב־30 שניות.</p>
+    <ul class="rules">
+      <li><b class="lamp g"></b><span><b>שורה זהובה = דיל.</b> לחצו עליה מהר, לפני שהיא נעלמת</span></li>
+      <li><b class="lamp r"></b><span><b>טיסה שבוטלה:</b> לא לגעת. עולה 3 שניות</span></li>
+      <li><b class="lamp n"></b><span><b>מחיר מלא:</b> לא לגעת. עולה שנייה וחצי</span></li>
+    </ul>
+    <p class="prize">חסכו <b id="need"></b> וזכו בקוד הנחה של <b id="amt"></b> לחופשה הבאה</p>
+    <button class="btn gold" id="go">המראה ✈</button>
+    <p class="best" id="best"></p>
+  </div>
+</section>
+
+<section class="screen hidden" id="end">
+  <div class="pass">
+    <div class="pass-top">
+      <div class="pimg" id="pimg"></div>
+      <div class="ptitle"><span>BOARDING PASS</span><small>NAOR ROYAL TOURS</small></div>
+    </div>
+    <div class="pass-body">
+      <div class="big"><span>חסכתם בסיבוב הזה</span><b id="e-saved">₪0</b><em id="e-record"></em></div>
+      <div class="grid">
+        <div><span>דילים</span><b id="e-caught">0</b></div>
+        <div><span>רצף שיא</span><b id="e-streak">0</b></div>
+        <div><span>מחלקה</span><b id="e-class">תיירים</b></div>
+      </div>
+      <div class="bestdeal" id="e-best"></div>
+      <div class="win hidden" id="e-win">
+        <span>זכיתם בקוד הנחה של <b id="e-amt"></b></span>
+        <div class="code" id="e-code"></div>
+        <a class="btn gold" id="e-claim" target="_blank" rel="noopener">לממש בוואטסאפ</a>
+        <small>קוד אחד להזמנה דרך NAOR ROYAL TOURS</small>
+      </div>
+      <p class="lose" id="e-lose"></p>
+    </div>
+    <div class="tear"></div>
+    <div class="pass-foot">
+      <button class="btn gold" id="again">עוד סיבוב</button>
+      <button class="btn ghost" id="share">לאתגר חבר</button>
+    </div>
+    <div class="barcode"></div>
+  </div>
+</section>
+
+<script src="assets/js/config.js"></script>
+<script src="assets/js/board.js"></script>
+</body>
+</html>
