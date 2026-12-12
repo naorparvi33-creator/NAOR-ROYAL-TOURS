@@ -132,13 +132,13 @@ function data(){
   let when;
   if (whenMode() === 'exact'){
     const n = nightsBetween(fFrom.value, fTo.value);
-    when = `${fmt(fFrom.value)} עד ${fmt(fTo.value)}/${fTo.value.slice(0, 4)} (${n} לילות)` + ($('d-plus').checked ? ', גמיש ביום-יומיים' : '');
+    when = `${fmt(fFrom.value)} עד ${fmt(fTo.value)}/${fTo.value.slice(0, 4)} · ${n} לילות` + ($('d-plus').checked ? ', גמיש ביום-יומיים' : '');
   } else {
     const nv = $('d-nights').value;
     when = `גמיש: ${$('d-month').value}, ${nv === '6-7' ? 'שבוע' : nv + ' לילות'}`;
   }
   let who = `${cnt.ad} מבוגרים`;
-  if (cnt.ch) who += `, ${cnt.ch} ${cnt.ch === 1 ? 'ילד' : 'ילדים'} (גילאים: ${childAges().map(a => a === '0' ? 'מתחת לשנה' : a).join(', ')})`;
+  if (cnt.ch) who += `, ${cnt.ch === 1 ? 'ילד אחד' : cnt.ch + ' ילדים'} · ${cnt.ch === 1 ? 'גיל' : 'גילאים'} ${childAges().map(a => a === '0' ? 'מתחת לשנה' : a).join(', ')}`;
   who += ` · ${cnt.rm} ${cnt.rm === 1 ? 'חדר' : 'חדרים'}`;
   return {
     name: clean($('d-name').value, 60), dest: dest.join(', '), when, who,
@@ -147,7 +147,7 @@ function data(){
   };
 }
 function summary(){
-  const d = data(), row = (k, v) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`;
+  const d = data(), row = (k, v) => `<div><dt>${k}</dt><dd>${esc(String(v).replace(/ · /g, '\u200F · \u200F').replace(/(\d)(, | )/g, '$1\u200F$2'))}</dd></div>`;
   $('d-sum').innerHTML = '<h3>הבקשה שלכם</h3><dl>' + row('יעד', d.dest) + row('מתי', d.when) + row('מי', d.who) +
     row('תקציב לאדם', d.budget) + row('מלון', `${d.hotel} · ${d.board}`) + row('כבודה', d.bag) + (d.tags.length ? row('חשוב לנו', d.tags.join(', ')) : '') + '</dl>';
 }
