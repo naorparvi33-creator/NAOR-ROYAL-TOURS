@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; form-action 'self'; base-uri 'self'; object-src 'none'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>תבנו לי דיל | NAOR ROYAL TOURS</title>
+<meta name="description" content="עונים על כמה שאלות קצרות, ונאור בונה לכם 3 הצעות לחופשה: טיסות ישירות, מלון מרכזי ומחיר סופי. בלי עלות על הבנייה.">
+<meta name="theme-color" content="#100d0a">
+<meta name="robots" content="index,follow">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="he_IL">
+<meta property="og:site_name" content="NAOR ROYAL TOURS">
+<meta property="og:title" content="תבנו לי דיל · NAOR ROYAL TOURS">
+<meta property="og:description" content="דקה של שאלות, ואני בונה לכם 3 הצעות לחופשה: טיסות ישירות, מלון מרכזי ומחיר סופי.">
+<meta property="og:url" content="https://naor-royal-tours.vercel.app/deal.html">
+<meta property="og:image" content="https://naor-royal-tours.vercel.app/img/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://naor-royal-tours.vercel.app/deal.html">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="site.webmanifest">
+<link rel="preload" href="assets/fonts/heebo-300-hebrew.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/fonts.css?v=20261212">
+<link rel="stylesheet" href="assets/css/deal.css?v=20261212">
+</head>
+<body>
+<a class="skip" href="#d-main">דילוג לתוכן</a>
+<div class="d-band">
+<header class="d-top">
+  <a class="d-logo" href="./" aria-label="NAOR ROYAL TOURS, לאתר"><b>NAOR ROYAL TOURS</b><small>תבנו לי דיל</small></a>
+  <a class="d-back" href="./">לאתר</a>
+</header>
+
+<section class="d-hero">
+    <span class="d-kicker">דקה אחת · 3 הצעות</span>
+    <h1>תבנו לי דיל</h1>
+    <p>עונים על 5 שאלות קצרות. אני בודק טיסות ישירות ומלונות מרכזיים במערכת הסוכנים, משווה לבוקינג, ושולח לכם בוואטסאפ <b>3 הצעות עם מחיר סופי</b>: הכי משתלמת, הכי נוחה, והכי וואו.</p>
+    <ul class="d-promise">
+      <li>טיסות ישירות בלבד</li>
+      <li>מלון מרכזי, עם ביטול חינם כשאפשר</li>
+      <li>בלי עלות על בניית ההצעות</li>
+    </ul>
+  </section>
+</div>
+
+<main class="d-wrap" id="d-main">
+
+  <form class="d-card" id="deal-form" novalidate>
+    <p class="hp" aria-hidden="true"><label>לא למלא <input id="d-hp" tabindex="-1" autocomplete="off"></label></p>
+
+    <ol class="d-steps" aria-label="שלבים">
+      <li class="on" data-dot="1">לאן</li><li data-dot="2">מתי</li><li data-dot="3">מי</li><li data-dot="4">מה חשוב</li><li data-dot="5">פרטים</li>
+    </ol>
+
+    <!-- 1. לאן -->
+    <fieldset class="d-step" data-step="1">
+      <legend>לאן טסים?</legend>
+      <p class="d-help">אפשר לבחור כמה יעדים, ואני אבדוק איפה הכי משתלם.</p>
+      <div class="d-chips" id="d-dest" role="group" aria-label="יעדים"></div>
+      <label class="d-lbl" for="d-dest-other">יעד אחר</label>
+      <input id="d-dest-other" maxlength="60" autocomplete="off" placeholder="למשל: מילאנו, באקו">
+    </fieldset>
+
+    <!-- 2. מתי -->
+    <fieldset class="d-step" data-step="2" hidden>
+      <legend>מתי?</legend>
+      <div class="d-seg" role="radiogroup" aria-label="סוג תאריכים">
+        <button type="button" role="radio" aria-checked="true" data-when="exact">יש לי תאריכים</button>
+        <button type="button" role="radio" aria-checked="false" data-when="flex">גמיש, לפי חודש</button>
+      </div>
+      <div class="d-grid" id="d-when-exact">
+        <div><label class="d-lbl" for="d-from">יציאה</label><input id="d-from" type="date"></div>
+        <div><label class="d-lbl" for="d-to">חזרה</label><input id="d-to" type="date"></div>
+        <label class="d-check full"><input type="checkbox" id="d-plus"> <span>אפשר להזיז ביום-יומיים אם זה יוצא זול יותר</span></label>
+      </div>
+      <div class="d-grid" id="d-when-flex" hidden>
+        <div><label class="d-lbl" for="d-month">חודש</label><select id="d-month"></select></div>
+        <div><label class="d-lbl" for="d-nights">כמה לילות?</label>
+          <select id="d-nights"><option value="3">3 לילות</option><option value="4" selected>4 לילות</option><option value="5">5 לילות</option><option value="6-7">שבוע</option></select></div>
+      </div>
+    </fieldset>
+
+    <!-- 3. מי -->
+    <fieldset class="d-step" data-step="3" hidden>
+      <legend>מי טס?</legend>
+      <div class="d-count">
+        <span>מבוגרים</span>
+        <button type="button" class="d-pm" data-pm="ad" data-d="-1" aria-label="פחות מבוגרים">−</button>
+        <output id="d-ad" aria-live="polite">2</output>
+        <button type="button" class="d-pm" data-pm="ad" data-d="1" aria-label="עוד מבוגר">+</button>
+      </div>
+      <div class="d-count">
+        <span>ילדים (עד גיל 17)</span>
+        <button type="button" class="d-pm" data-pm="ch" data-d="-1" aria-label="פחות ילדים">−</button>
+        <output id="d-ch" aria-live="polite">0</output>
+        <button type="button" class="d-pm" data-pm="ch" data-d="1" aria-label="עוד ילד">+</button>
+      </div>
+      <div class="d-ages" id="d-ages"></div>
+      <div class="d-count">
+        <span>חדרים</span>
+        <button type="button" class="d-pm" data-pm="rm" data-d="-1" aria-label="פחות חדרים">−</button>
+        <output id="d-rm" aria-live="polite">1</output>
+        <button type="button" class="d-pm" data-pm="rm" data-d="1" aria-label="עוד חדר">+</button>
+      </div>
+    </fieldset>
+
+    <!-- 4. מה חשוב -->
+    <fieldset class="d-step" data-step="4" hidden>
+      <legend>מה חשוב לכם?</legend>
+      <label class="d-lbl" for="d-budget">תקציב לאדם, כולל הכל</label>
+      <select id="d-budget">
+        <option value="">בחרו טווח</option>
+        <option>עד ₪1,500</option><option>₪1,500 עד ₪2,500</option><option>₪2,500 עד ₪4,000</option><option>₪4,000 עד ₪6,000</option><option>מעל ₪6,000</option><option>הכי משתלם שיש</option>
+      </select>
+      <span class="d-lbl" id="d-stars-l">רמת מלון</span>
+      <div class="d-seg" role="radiogroup" aria-labelledby="d-stars-l" data-group="stars">
+        <button type="button" role="radio" aria-checked="false" data-v="3 כוכבים">3★</button>
+        <button type="button" role="radio" aria-checked="true" data-v="4 כוכבים">4★</button>
+        <button type="button" role="radio" aria-checked="false" data-v="5 כוכבים">5★</button>
+      </div>
+      <span class="d-lbl" id="d-board-l">ארוחות</span>
+      <div class="d-seg" role="radiogroup" aria-labelledby="d-board-l" data-group="board">
+        <button type="button" role="radio" aria-checked="false" data-v="לינה בלבד">לינה בלבד</button>
+        <button type="button" role="radio" aria-checked="true" data-v="ארוחת בוקר">ארוחת בוקר</button>
+        <button type="button" role="radio" aria-checked="false" data-v="חצי פנסיון / הכל כלול">חצי פנסיון ומעלה</button>
+      </div>
+      <span class="d-lbl" id="d-bag-l">כבודה</span>
+      <div class="d-seg" role="radiogroup" aria-labelledby="d-bag-l" data-group="bag">
+        <button type="button" role="radio" aria-checked="true" data-v="טרולי">טרולי מספיק</button>
+        <button type="button" role="radio" aria-checked="false" data-v="מזוודה">צריך מזוודה</button>
+      </div>
+      <span class="d-lbl" id="d-tags-l">עוד דברים שחשובים לנו</span>
+      <div class="d-chips" id="d-tags" role="group" aria-labelledby="d-tags-l"></div>
+    </fieldset>
+
+    <!-- 5. פרטים -->
+    <fieldset class="d-step" data-step="5" hidden>
+      <legend>כמעט סיימנו</legend>
+      <label class="d-lbl" for="d-name">שם <span aria-hidden="true">*</span></label>
+      <input id="d-name" maxlength="60" autocomplete="name" required aria-required="true" placeholder="איך קוראים לכם?">
+      <label class="d-lbl" for="d-notes">עוד משהו שכדאי שאדע?</label>
+      <textarea id="d-notes" maxlength="500" placeholder="יום הולדת, ירח דבש, נגישות, מלון מסוים…"></textarea>
+      <label class="d-check"><input type="checkbox" id="d-mkt"> <span>אשמח לקבל דילים והצעות בוואטסאפ (פרסומת). אפשר להסיר בכל רגע. לא חובה.</span></label>
+      <div class="d-sum" id="d-sum" aria-live="polite"></div>
+      <p class="d-small">ההצעות נשלחות בוואטסאפ, בשעות הפעילות בדרך כלל באותו יום. בשבת ובחגים אני חוזר במוצאי שבת. המחירים נבדקים ברגע הבנייה ועשויים להשתנות עד ההזמנה.</p>
+    </fieldset>
+
+    <p class="d-err" id="d-err" role="alert" hidden></p>
+    <p class="d-ok" id="d-ok" role="status" hidden>וואטסאפ נפתח עם הבקשה. נשאר רק ללחוץ "שליחה". מספר הבקשה: <b id="d-ok-id" dir="ltr"></b></p>
+
+    <div class="d-nav">
+      <button type="button" class="d-btn d-ghost" id="d-prev" hidden>חזרה</button>
+      <button type="button" class="d-btn d-main" id="d-next">המשך</button>
+      <a class="d-btn d-wa" id="d-send" href="https://wa.me/972536233816" target="_blank" rel="noopener noreferrer" hidden>שלחו לי 3 הצעות בוואטסאפ</a>
+    </div>
+  </form>
+</main>
+
+<footer class="d-foot">NAOR ROYAL TOURS · <a href="./">לאתר</a> · וואטסאפ <span data-phone>053-623-3816</span></footer>
+
+<script src="assets/js/config.js"></script>
+<script src="assets/js/deal.js"></script>
+</body>
+</html>
