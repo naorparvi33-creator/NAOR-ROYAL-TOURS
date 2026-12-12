@@ -2,7 +2,7 @@
    אחרי הכניסה הראשונה, קבצי האתר נשמרים בדפדפן. בכניסה הבאה האתר נפתח מיד,
    וגם בלי קליטה. הדף עצמו תמיד נבדק קודם מול השרת, כך שעדכונים מגיעים מיד.
    בכל העלאה של גרסה חדשה מעדכנים את VERSION (סקריפט הבנייה עושה את זה לבד). */
-const VERSION = 'nrt-2026-11-23-deals2';
+const VERSION = 'nrt-2026-12-12-deal';
 const CORE = [
   './', 'index.html', '404.html', 'favicon.svg', 'site.webmanifest',
   'assets/css/fonts.css', 'assets/css/site.css', 'assets/css/additions.css',
@@ -11,7 +11,8 @@ const CORE = [
   'assets/js/hero-suitcase.js', 'assets/js/hero.js',
   'assets/js/pack-data.js', 'assets/js/pack-suitcase.js', 'assets/js/pack-items.js', 'assets/js/pack.js', 'assets/js/leads.js',
   'assets/fonts/heebo-300-hebrew.woff2', 'assets/fonts/frankruhllibre-500-hebrew.woff2',
-  'img/naor.webp'
+  'img/naor.webp',
+  'deal.html', 'assets/css/deal.css', 'assets/js/deal.js'
 ];
 
 const ROOT = new URL('./', self.location).pathname;
